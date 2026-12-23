@@ -1,0 +1,33 @@
+<?php
+$navigation = [
+    ['Dashboard', 'index.php', 'dashboard.view', '▦'],
+    ['Students', 'students.php', 'students.view', '♙'],
+    ['Teachers', 'teachers.php', 'teachers.view', '♧'],
+    ['Classes', 'classes.php', 'classes.manage', '▤'],
+    ['Attendance', 'attendance.php', 'attendance.manage', '✓'],
+    ['Fees & Payments', 'fees.php', 'fees.view', 'KSh'],
+    ['User Management', 'users.php', 'users.manage', '⚙'],
+    ['Roles & Permissions', 'roles.php', 'roles.manage', '◇']
+];
+$currentPage = basename($_SERVER['PHP_SELF']);
+?>
+<aside class="sidebar" id="sidebar">
+    <a class="brand" href="index.php">
+        <span class="brand-icon">E</span>
+        <span><strong>EduManage</strong><small>School Portal</small></span>
+    </a>
+    <div class="nav-heading">MAIN MENU</div>
+    <nav>
+        <?php foreach ($navigation as [$label, $url, $permission, $icon]): ?>
+            <?php if (has_permission($permission)): ?>
+                <a class="<?= $currentPage === $url ? 'active' : '' ?>" href="<?= escape($url) ?>">
+                    <span class="nav-icon"><?= escape($icon) ?></span><?= escape($label) ?>
+                </a>
+            <?php endif; ?>
+        <?php endforeach; ?>
+    </nav>
+    <div class="sidebar-bottom">
+        <a class="logout-link" href="logout.php">↪ &nbsp; Sign out</a>
+    </div>
+</aside>
+<div class="sidebar-overlay" id="sidebarOverlay"></div>
