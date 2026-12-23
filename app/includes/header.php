@@ -12,7 +12,7 @@ $userRoles = $roleStmt->fetchAll(PDO::FETCH_COLUMN);
 <header class="topbar">
     <div class="topbar-left">
         <button class="menu-toggle" id="menuToggle" aria-label="Open navigation">☰</button>
-        <div><h1><?= escape($pageTitle) ?></h1><p>School management overview</p></div>
+        <div><h1><?= escape($pageTitle) ?></h1><p>Manage your school operations</p></div>
     </div>
     <div class="profile">
         <div class="avatar"><?= escape(strtoupper(substr($user['full_name'], 0, 1))) ?></div>

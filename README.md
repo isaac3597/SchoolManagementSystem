@@ -22,3 +22,6 @@ Starter milestone built with PHP 8+, MySQL/MariaDB, HTML, CSS and JavaScript.
 - After creating the first administrator, remove or rename `public/setup_admin.php`.
 - This is a development starter, not a production-ready school system. Before internet deployment, configure HTTPS, secure database credentials, server-side access checks on every module, backups, audit logging, and privacy/data-protection controls.
 - Sidebar entries for modules not yet implemented are placeholders. The next milestone is CRUD-based user management and role/permission administration.
+
+## Navigation pages
+The Students, Teachers, Classes, Attendance, Fees, User Management and Roles menu items now open individual pages. These pages are navigation-ready placeholders; full database CRUD workflows are the next implementation milestone.

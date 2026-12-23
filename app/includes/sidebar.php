@@ -14,9 +14,9 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 <aside class="sidebar" id="sidebar">
     <a class="brand" href="index.php">
         <span class="brand-icon">E</span>
-        <span><strong>EduManage</strong><small>School Portal</small></span>
+        <span><strong>EduManage</strong><small>Management Portal</small></span>
     </a>
-    <div class="nav-heading">MAIN MENU</div>
+    <div class="nav-heading">SCHOOL WORKSPACE</div>
     <nav>
         <?php foreach ($navigation as [$label, $url, $permission, $icon]): ?>
             <?php if (has_permission($permission)): ?>
