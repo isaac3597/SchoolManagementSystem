@@ -1,17 +1,70 @@
 <?php
 require_once __DIR__ . '/../app/helpers/auth.php';
-require_permission('dashboard.view');
-$pageTitle = 'Dashboard';
+
+// The index page is the authenticated entry point. Not every role is
+// necessarily allowed to view the administrative dashboard.
+require_login();
 $user = current_user();
+
+// Clear stale sessions (for example, if an account has been deactivated).
+if (!$user) {
+    $_SESSION = [];
+    session_regenerate_id(true);
+    redirect('login.php');
+}
+
+// Send users without dashboard access to the first module their role can use.
+// This preserves module-level permission checks and does not grant extra access.
+if (!has_permission('dashboard.view')) {
+    $landingPages = [
+        ['students.view', 'students.php'],
+        ['teachers.view', 'teachers.php'],
+        ['attendance.manage', 'attendance.php'],
+        ['results.view', 'results.php'],
+        ['fees.view', 'fees.php'],
+        ['classes.manage', 'classes.php'],
+        ['users.manage', 'users.php'],
+        ['roles.manage', 'roles.php'],
+    ];
+
+    foreach ($landingPages as [$permission, $page]) {
+        if (has_permission($permission)) {
+            redirect($page);
+        }
+    }
+
+    http_response_code(403);
+    $pageTitle = 'Access not configured';
+    ?>
+    <!doctype html>
+    <html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Access not configured | EduManage</title>
+        <link rel="stylesheet" href="assets/css/style.css">
+    </head>
+    <body class="auth-page">
+        <main class="auth-card">
+            <div class="auth-logo">E</div>
+            <h1>Account access not configured</h1>
+            <p class="muted">Your account is active, but no system modules have been assigned to your role. Ask the system administrator to assign the appropriate permissions.</p>
+            <a class="btn primary full" href="logout.php">Sign out</a>
+        </main>
+    </body>
+    </html>
+    <?php
+    exit;
+}
+
+// Only users with dashboard.view reach the dashboard summary below.
+$pageTitle = 'Dashboard';
 $students = (int)$pdo->query("SELECT COUNT(*) FROM students WHERE status='active'")->fetchColumn();
 $teachers = (int)$pdo->query("SELECT COUNT(*) FROM teachers WHERE employment_status='active'")->fetchColumn();
 $classes = (int)$pdo->query("SELECT COUNT(*) FROM classes")->fetchColumn();
 $present = (int)$pdo->query("SELECT COUNT(*) FROM attendance WHERE attendance_date=CURDATE() AND attendance_status='present'")->fetchColumn();
 $payments = (float)$pdo->query("SELECT COALESCE(SUM(amount),0) FROM fee_payments WHERE status='confirmed'")->fetchColumn();
 $recent = $pdo->query("SELECT fp.amount,fp.payment_date,s.full_name,s.admission_number FROM fee_payments fp JOIN students s ON s.id=fp.student_id WHERE fp.status='confirmed' ORDER BY fp.id DESC LIMIT 6")->fetchAll();
-$roleStmt = $pdo->prepare("SELECT r.role_name FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=?");
-$roleStmt->execute([$user['id']]);
-$userRoles = $roleStmt->fetchAll(PDO::FETCH_COLUMN);
 ?>
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard | EduManage</title><link rel="stylesheet" href="assets/css/style.css"></head><body>
 <div class="layout"><?php require __DIR__ . '/../app/includes/sidebar.php'; ?><main class="main-content">

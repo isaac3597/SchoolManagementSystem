@@ -7,8 +7,19 @@ $canManage = has_permission('results.manage');
 $errors = [];
 $success = '';
 
-function result_grade(float $marks, float $maximum): string {
+function result_percentage(float $marks, float $maximum): string {
     return $maximum > 0 ? number_format(($marks / $maximum) * 100, 1) . '%' : '—';
+}
+
+function calculate_letter_grade(float $marks, float $maximum): string {
+    if ($maximum <= 0) return '—';
+    $percentage = ($marks / $maximum) * 100;
+    if ($percentage >= 80) return 'A';
+    if ($percentage >= 70) return 'B';
+    if ($percentage >= 60) return 'C';
+    if ($percentage >= 50) return 'D';
+    if ($percentage >= 40) return 'E';
+    return 'F';
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -38,7 +49,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $subject = trim($_POST['subject'] ?? '');
         $marks = filter_var($_POST['marks'] ?? null, FILTER_VALIDATE_FLOAT);
         $maximum = filter_var($_POST['max_marks'] ?? null, FILTER_VALIDATE_FLOAT);
-        $grade = trim($_POST['grade'] ?? '');
+        $grade = ($marks !== false && $maximum !== false && $maximum > 0 && $marks >= 0 && $marks <= $maximum)
+            ? calculate_letter_grade((float)$marks, (float)$maximum) : '';
         $remarks = trim($_POST['remarks'] ?? '');
 
         if (!$studentId) $errors[] = 'Select a student.';
@@ -47,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($examType === '' || strlen($examType) > 80) $errors[] = 'Enter an assessment or examination name (maximum 80 characters).';
         if ($subject === '' || strlen($subject) > 100) $errors[] = 'Enter a subject (maximum 100 characters).';
         if ($marks === false || $maximum === false || $marks < 0 || $maximum <= 0 || $marks > $maximum) $errors[] = 'Marks must be between zero and the maximum marks.';
-        if (strlen($grade) > 10 || strlen($remarks) > 255) $errors[] = 'Grade or remarks are too long.';
+        if (strlen($remarks) > 255) $errors[] = 'Remarks are too long.';
 
         if (!$errors) {
             $studentCheck = $pdo->prepare('SELECT COUNT(*) FROM students WHERE id = ?');
@@ -135,7 +147,7 @@ $average = (float)$pdo->query('SELECT COALESCE(AVG((marks/max_marks)*100),0) FRO
   <label>Subject<input name="subject" maxlength="100" placeholder="e.g. Mathematics" value="<?= escape($edit['subject'] ?? ($_POST['subject'] ?? '')) ?>" required></label>
   <label>Marks obtained<input type="number" name="marks" min="0" step="0.01" value="<?= escape($edit['marks'] ?? ($_POST['marks'] ?? '')) ?>" required></label>
   <label>Maximum marks<input type="number" name="max_marks" min="0.01" step="0.01" value="<?= escape($edit['max_marks'] ?? ($_POST['max_marks'] ?? '100')) ?>" required></label>
-  <label>Grade (optional)<input name="grade" maxlength="10" placeholder="e.g. A" value="<?= escape($edit['grade'] ?? ($_POST['grade'] ?? '')) ?>"></label>
+  <label>Calculated grade<output id="gradePreview" class="grade-preview"><?= escape(isset($edit['marks'], $edit['max_marks']) ? calculate_letter_grade((float)$edit['marks'], (float)$edit['max_marks']) : '—') ?></output><small>Automatically calculated from marks obtained and maximum marks.</small></label>
   <label>Remarks (optional)<input name="remarks" maxlength="255" placeholder="Teacher's comments" value="<?= escape($edit['remarks'] ?? ($_POST['remarks'] ?? '')) ?>"></label>
   <div class="result-form-actions"><button class="btn primary" type="submit"><?= $edit ? 'Update result' : 'Save result' ?></button><?php if ($edit): ?><a class="btn secondary" href="results.php">Cancel</a><?php endif; ?></div>
  </form>
@@ -147,10 +159,32 @@ $average = (float)$pdo->query('SELECT COALESCE(AVG((marks/max_marks)*100),0) FRO
  <div class="table-container"><table><thead><tr><th>Student</th><th>Class</th><th>Year / Term</th><th>Assessment</th><th>Subject</th><th>Marks</th><th>Percentage</th><th>Grade</th><th>Posted by</th><?php if ($canManage): ?><th>Actions</th><?php endif; ?></tr></thead><tbody>
  <?php if (!$results): ?><tr><td colspan="<?= $canManage ? 10 : 9 ?>" class="empty">No results found. Add a result using the form above.</td></tr><?php else: foreach ($results as $r): ?><tr>
  <td><strong><?= escape($r['full_name']) ?></strong><br><small><?= escape($r['admission_number']) ?></small></td>
- <td><?= escape(trim(($r['class_name'] ?? '') . ' ' . ($r['stream'] ?? ''))) ?: '—' ?></td><td><?= escape($r['academic_year']) ?><br><small><?= escape($r['term']) ?></small></td><td><?= escape($r['exam_type']) ?></td><td><?= escape($r['subject']) ?></td><td><?= number_format((float)$r['marks'],2) ?> / <?= number_format((float)$r['max_marks'],2) ?></td><td><strong><?= result_grade((float)$r['marks'],(float)$r['max_marks']) ?></strong></td><td><?= escape($r['grade'] ?: '—') ?></td><td><?= escape($r['posted_by'] ?: '—') ?></td>
+ <td><?= escape(trim(($r['class_name'] ?? '') . ' ' . ($r['stream'] ?? ''))) ?: '—' ?></td><td><?= escape($r['academic_year']) ?><br><small><?= escape($r['term']) ?></small></td><td><?= escape($r['exam_type']) ?></td><td><?= escape($r['subject']) ?></td><td><?= number_format((float)$r['marks'],2) ?> / <?= number_format((float)$r['max_marks'],2) ?></td><td><strong><?= result_percentage((float)$r['marks'],(float)$r['max_marks']) ?></strong></td><td><?= escape(calculate_letter_grade((float)$r['marks'], (float)$r['max_marks'])) ?></td><td><?= escape($r['posted_by'] ?: '—') ?></td>
  <?php if ($canManage): ?><td class="result-actions"><a href="results.php?edit=<?= (int)$r['id'] ?>">Edit</a><form method="post" onsubmit="return confirm('Delete this result record?')"><input type="hidden" name="csrf_token" value="<?= escape(csrf_token()) ?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button type="submit">Delete</button></form></td><?php endif; ?>
  </tr><?php endforeach; endif; ?>
  </tbody></table></div>
 </section>
 <?php require __DIR__ . '/../app/includes/footer.php'; ?>
-</main></div></body></html>
+</main></div>
+<script>
+(function () {
+    const marksInput = document.querySelector('input[name="marks"]');
+    const maxInput = document.querySelector('input[name="max_marks"]');
+    const preview = document.getElementById('gradePreview');
+    if (!marksInput || !maxInput || !preview) return;
+    function updateGrade() {
+        const marks = Number(marksInput.value);
+        const maximum = Number(maxInput.value);
+        if (marksInput.value === '' || maxInput.value === '' || !Number.isFinite(marks) || !Number.isFinite(maximum) || maximum <= 0 || marks < 0 || marks > maximum) {
+            preview.textContent = '—';
+            return;
+        }
+        const percentage = (marks / maximum) * 100;
+        preview.textContent = percentage >= 80 ? 'A' : percentage >= 70 ? 'B' : percentage >= 60 ? 'C' : percentage >= 50 ? 'D' : percentage >= 40 ? 'E' : 'F';
+    }
+    marksInput.addEventListener('input', updateGrade);
+    maxInput.addEventListener('input', updateGrade);
+    updateGrade();
+})();
+</script>
+</body></html>

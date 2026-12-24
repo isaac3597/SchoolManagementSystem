@@ -41,6 +41,11 @@ The percentage is calculated from marks obtained and maximum marks. Grade entry 
 1. Import `database/results_migration.sql` in phpMyAdmin after selecting the `edumanage` database. This creates the results table (if needed) and grants the Teacher role permission to view and post results.
 2. In User Management, create or edit each teacher's login account and assign the `Teacher` role. The teacher must sign out and sign in again after role changes.
 3. The teacher opens **Student Results**, selects a student, enters the academic year, term, assessment, subject, marks and optional grade/remarks, then saves. The result register records the posting user.
-4. Optional: import `database/demo_students.sql` to add 60 fictional sample learners for testing. These records use admission numbers beginning `DEMO-2026-`. Do not treat them as real enrolments. Existing records are not overwritten.
+4. Optional: import `database/demo_students.sql` to add 60 fictional sample learners for testing. These records use the normal `2026-NNNN` admission-number format. They are fictional sample records for testing. Existing records are not overwritten.
 
 The results module uses one result record per student, academic year, term, assessment and subject. A teacher enters one subject result at a time for each student.
+
+
+## Remove the DEMO prefix from existing admission numbers
+
+If you already imported the earlier sample data, select the `edumanage` database in phpMyAdmin and import `database/remove_demo_admission_prefix.sql`. It changes only admission numbers that start with `DEMO-`, removing that prefix. Back up the database first.
