@@ -97,7 +97,7 @@ if ($search !== '') {
 }
 if ($yearFilter !== '' && preg_match('/^\d{4}$/', $yearFilter)) { $where[] = 'r.academic_year = ?'; $params[] = $yearFilter; }
 if (in_array($termFilter, ['Term 1','Term 2','Term 3'], true)) { $where[] = 'r.term = ?'; $params[] = $termFilter; }
-$sql = 'SELECT r.*, s.full_name, s.admission_number, c.class_name, c.stream FROM student_results r JOIN students s ON s.id=r.student_id LEFT JOIN classes c ON c.id=s.class_id';
+$sql = 'SELECT r.*, s.full_name, s.admission_number, c.class_name, c.stream, u.full_name AS posted_by FROM student_results r JOIN students s ON s.id=r.student_id LEFT JOIN classes c ON c.id=s.class_id LEFT JOIN users u ON u.id=r.entered_by';
 if ($where) $sql .= ' WHERE ' . implode(' AND ', $where);
 $sql .= ' ORDER BY r.academic_year DESC, FIELD(r.term,"Term 1","Term 2","Term 3"), s.full_name, r.subject LIMIT 500';
 $stmt = $pdo->prepare($sql);
@@ -124,7 +124,7 @@ $average = (float)$pdo->query('SELECT COALESCE(AVG((marks/max_marks)*100),0) FRO
 <?php foreach ($errors as $error): ?><div class="alert error"><?= escape($error) ?></div><?php endforeach; ?>
 <?php if ($canManage): ?>
 <section class="content-card result-form-card">
- <div class="section-heading"><div><h3><?= $edit ? 'Edit student result' : 'Add student results' ?></h3><p>Record marks for a subject, assessment and academic term.</p></div></div>
+ <div class="section-heading"><div><h3><?= $edit ? 'Edit student result' : 'Add student results' ?></h3><p>Teacher entry: select a learner, enter subject marks and save the result to the learner's academic record.</p></div></div>
  <form method="post" class="result-form">
   <input type="hidden" name="csrf_token" value="<?= escape(csrf_token()) ?>"><input type="hidden" name="action" value="save">
   <input type="hidden" name="id" value="<?= escape($edit['id'] ?? '') ?>">
@@ -144,10 +144,10 @@ $average = (float)$pdo->query('SELECT COALESCE(AVG((marks/max_marks)*100),0) FRO
 <section class="content-card result-list-card">
  <div class="section-heading"><div><h3>Student result register</h3><p>Search and review recorded academic performance.</p></div><span class="table-label">Up to 500 records</span></div>
  <form method="get" class="result-filters"><input name="q" value="<?= escape($search) ?>" placeholder="Search student, admission no., subject or exam"><input name="year" type="number" min="2000" max="2100" value="<?= escape($yearFilter) ?>" placeholder="Year"><select name="term"><option value="">All terms</option><?php foreach (['Term 1','Term 2','Term 3'] as $t): ?><option value="<?= escape($t) ?>" <?= $termFilter === $t ? 'selected' : '' ?>><?= escape($t) ?></option><?php endforeach; ?></select><button class="btn primary" type="submit">Filter</button><a class="btn secondary" href="results.php">Reset</a></form>
- <div class="table-container"><table><thead><tr><th>Student</th><th>Class</th><th>Year / Term</th><th>Assessment</th><th>Subject</th><th>Marks</th><th>Percentage</th><th>Grade</th><?php if ($canManage): ?><th>Actions</th><?php endif; ?></tr></thead><tbody>
- <?php if (!$results): ?><tr><td colspan="<?= $canManage ? 9 : 8 ?>" class="empty">No results found. Add a result using the form above.</td></tr><?php else: foreach ($results as $r): ?><tr>
+ <div class="table-container"><table><thead><tr><th>Student</th><th>Class</th><th>Year / Term</th><th>Assessment</th><th>Subject</th><th>Marks</th><th>Percentage</th><th>Grade</th><th>Posted by</th><?php if ($canManage): ?><th>Actions</th><?php endif; ?></tr></thead><tbody>
+ <?php if (!$results): ?><tr><td colspan="<?= $canManage ? 10 : 9 ?>" class="empty">No results found. Add a result using the form above.</td></tr><?php else: foreach ($results as $r): ?><tr>
  <td><strong><?= escape($r['full_name']) ?></strong><br><small><?= escape($r['admission_number']) ?></small></td>
- <td><?= escape(trim(($r['class_name'] ?? '') . ' ' . ($r['stream'] ?? ''))) ?: '—' ?></td><td><?= escape($r['academic_year']) ?><br><small><?= escape($r['term']) ?></small></td><td><?= escape($r['exam_type']) ?></td><td><?= escape($r['subject']) ?></td><td><?= number_format((float)$r['marks'],2) ?> / <?= number_format((float)$r['max_marks'],2) ?></td><td><strong><?= result_grade((float)$r['marks'],(float)$r['max_marks']) ?></strong></td><td><?= escape($r['grade'] ?: '—') ?></td>
+ <td><?= escape(trim(($r['class_name'] ?? '') . ' ' . ($r['stream'] ?? ''))) ?: '—' ?></td><td><?= escape($r['academic_year']) ?><br><small><?= escape($r['term']) ?></small></td><td><?= escape($r['exam_type']) ?></td><td><?= escape($r['subject']) ?></td><td><?= number_format((float)$r['marks'],2) ?> / <?= number_format((float)$r['max_marks'],2) ?></td><td><strong><?= result_grade((float)$r['marks'],(float)$r['max_marks']) ?></strong></td><td><?= escape($r['grade'] ?: '—') ?></td><td><?= escape($r['posted_by'] ?: '—') ?></td>
  <?php if ($canManage): ?><td class="result-actions"><a href="results.php?edit=<?= (int)$r['id'] ?>">Edit</a><form method="post" onsubmit="return confirm('Delete this result record?')"><input type="hidden" name="csrf_token" value="<?= escape(csrf_token()) ?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int)$r['id'] ?>"><button type="submit">Delete</button></form></td><?php endif; ?>
  </tr><?php endforeach; endif; ?>
  </tbody></table></div>

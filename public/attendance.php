@@ -1,5 +1,33 @@
 <?php
-require_once __DIR__.'/../app/helpers/auth.php';require_permission('attendance.manage');global $pdo;$error='';$date=$_GET['date']??date('Y-m-d');$classId=(int)($_GET['class_id']??0);
-if($_SERVER['REQUEST_METHOD']==='POST'){verify_csrf_token();try{$date=$_POST['attendance_date']??date('Y-m-d');$classId=(int)($_POST['class_id']??0);$statuses=$_POST['attendance']??[];$pdo->beginTransaction();$save=$pdo->prepare('INSERT INTO attendance(student_id,attendance_date,attendance_status) VALUES(?,?,?) ON DUPLICATE KEY UPDATE attendance_status=VALUES(attendance_status)');foreach($statuses as $sid=>$status){if(in_array($status,['present','absent','late','excused'],true))$save->execute([(int)$sid,$date,$status]);}$pdo->commit();redirect('attendance.php?date='.urlencode($date).'&class_id='.$classId.'&saved=1');}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();$error='Unable to save attendance. '.$e->getMessage();}}
-$classes=$pdo->query('SELECT * FROM classes ORDER BY class_name,stream')->fetchAll();$sql='SELECT s.id,s.admission_number,s.full_name,a.attendance_status FROM students s LEFT JOIN attendance a ON a.student_id=s.id AND a.attendance_date=? WHERE s.status="active"';$args=[$date];if($classId){$sql.=' AND s.class_id=?';$args[]=$classId;}$sql.=' ORDER BY s.full_name';$stmt=$pdo->prepare($sql);$stmt->execute($args);$students=$stmt->fetchAll();$summary=$pdo->prepare("SELECT attendance_status,COUNT(*) total FROM attendance WHERE attendance_date=? GROUP BY attendance_status");$summary->execute([$date]);$counts=$summary->fetchAll(PDO::FETCH_KEY_PAIR);$pageTitle='Attendance';$user=current_user();?>
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Attendance | EduManage</title><link rel="stylesheet" href="assets/css/style.css"><style>.panel{background:white;border:1px solid #e5eaf2;border-radius:12px;padding:18px;margin:15px 0}.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:end}.filters label{font-size:13px;font-weight:600}.filters input,.filters select{display:block;padding:10px;border:1px solid #d8dfeb;border-radius:8px;margin-top:5px}.btn{background:#2457d6;color:#fff;border:0;padding:10px 15px;border-radius:8px;cursor:pointer}.table{width:100%;border-collapse:collapse}.table th,.table td{padding:12px;border-bottom:1px solid #edf0f5;text-align:left}.table select{padding:8px;border:1px solid #d8dfeb;border-radius:7px}.counts{display:flex;gap:10px;flex-wrap:wrap}.count{background:#f5f7fb;padding:12px 18px;border-radius:9px}.notice{padding:10px;background:#fff4e5;border-radius:8px;margin:10px 0}</style></head><body><div class="layout"><?php require __DIR__.'/../app/includes/sidebar.php';?><main class="main-content"><?php require __DIR__.'/../app/includes/header.php';?><section class="content-card"><h2>Attendance register</h2><p>Record attendance by date and class. Existing records for the same date are updated.</p><?php if($error):?><div class="notice"><?=escape($error)?></div><?php endif;?><?php if(isset($_GET['saved'])):?><div class="notice">Attendance saved successfully.</div><?php endif;?><div class="panel"><form class="filters" method="get"><label>Attendance date<input type="date" name="date" value="<?=escape($date)?>"></label><label>Class<select name="class_id"><option value="0">All classes</option><?php foreach($classes as $c):?><option value="<?=$c['id']?>" <?=(int)$c['id']===$classId?'selected':''?>><?=escape($c['class_name'].' '.($c['stream']??''))?></option><?php endforeach;?></select></label><button class="btn">Load register</button></form></div><div class="counts"><?php foreach(['present'=>'Present','absent'=>'Absent','late'=>'Late','excused'=>'Excused'] as $k=>$v):?><div class="count"><strong><?=(int)($counts[$k]??0)?></strong> <?=$v?></div><?php endforeach;?></div><div class="panel"><form method="post"><input type="hidden" name="csrf_token" value="<?=escape(csrf_token())?>"><input type="hidden" name="attendance_date" value="<?=escape($date)?>"><input type="hidden" name="class_id" value="<?=$classId?>"><table class="table"><thead><tr><th>Admission No.</th><th>Student</th><th>Attendance</th></tr></thead><tbody><?php foreach($students as $s):?><tr><td><?=escape($s['admission_number'])?></td><td><?=escape($s['full_name'])?></td><td><select name="attendance[<?=$s['id']?>]"><?php foreach(['present'=>'Present','absent'=>'Absent','late'=>'Late','excused'=>'Excused'] as $k=>$v):?><option value="<?=$k?>" <?=($s['attendance_status']??'present')===$k?'selected':''?>><?=$v?></option><?php endforeach;?></select></td></tr><?php endforeach;?><?php if(!$students):?><tr><td colspan="3">No active students found for this selection.</td></tr><?php endif;?></tbody></table><?php if($students):?><p><button class="btn">Save attendance</button></p><?php endif;?></form></div></section><?php require __DIR__.'/../app/includes/footer.php';?></main></div></body></html>
+require_once __DIR__ . '/../app/helpers/auth.php';
+require_permission('attendance.manage');
+$pageTitle = 'Attendance';
+$user = current_user();
+?>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Attendance | EduManage</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div class="layout">
+<?php require __DIR__ . '/../app/includes/sidebar.php'; ?>
+<main class="main-content">
+<?php require __DIR__ . '/../app/includes/header.php'; ?>
+<section class="content-card module-card">
+<div class="module-heading">
+<div class="module-symbol">A</div>
+<div><span class="eyebrow-dark">EDUMANAGE MODULE</span><h2>Attendance overview</h2></div>
+</div>
+<p class="module-message">Attendance records will be captured by class and date in the attendance management milestone.</p>
+<div class="module-status"><span class="status-dot"></span> Module navigation is working</div>
+<p class="module-next">This page is a functional navigation destination. Full create, read, update and delete (CRUD) operations will be implemented as the next development step.</p>
+<a class="back-link" href="index.php">← Return to dashboard</a>
+</section>
+<?php require __DIR__ . '/../app/includes/footer.php'; ?>
+</main></div>
+</body>
+</html>

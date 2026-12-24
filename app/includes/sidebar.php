@@ -5,6 +5,7 @@ $navigation = [
     ['Teachers', 'teachers.php', 'teachers.view', '♧'],
     ['Classes', 'classes.php', 'classes.manage', '▤'],
     ['Attendance', 'attendance.php', 'attendance.manage', '✓'],
+    ['Student Results', 'results.php', 'results.view', '▣'],
     ['Fees & Payments', 'fees.php', 'fees.view', 'KSh'],
     ['User Management', 'users.php', 'users.manage', '⚙'],
     ['Roles & Permissions', 'roles.php', 'roles.manage', '◇']

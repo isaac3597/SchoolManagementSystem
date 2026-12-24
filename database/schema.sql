@@ -62,7 +62,6 @@ CREATE TABLE teachers (
  full_name VARCHAR(150) NOT NULL,
  email VARCHAR(150),
  employment_status ENUM('active','inactive') NOT NULL DEFAULT 'active',
- status ENUM('active','inactive') NOT NULL DEFAULT 'active',
  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
