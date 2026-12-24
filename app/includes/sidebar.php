@@ -34,3 +34,6 @@ $currentPage = basename($_SERVER['PHP_SELF']);
     </div>
 </aside>
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+// Parent portal is only displayed to accounts with its dedicated permission.
+if (function_exists('has_permission') && has_permission('parent.portal.view')) { $navigation[] = ['Parent Portal', 'parent_portal.php', 'parent.portal.view', '♧']; }

@@ -6,6 +6,11 @@ require_once __DIR__ . '/../app/helpers/auth.php';
 require_login();
 $user = current_user();
 
+// Parents use a restricted portal rather than the school-wide dashboard.
+$parentRole = $pdo->prepare("SELECT COUNT(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=? AND r.role_name='Parent'");
+$parentRole->execute([$user['id'] ?? 0]);
+if ((int)$parentRole->fetchColumn() > 0 && has_permission('parent.portal.view')) { redirect('parent_portal.php'); }
+
 // Clear stale sessions (for example, if an account has been deactivated).
 if (!$user) {
     $_SESSION = [];

@@ -78,3 +78,10 @@ After running `database/teacher_subject_results_migration.sql`, select the exist
 ## School reporting centre
 
 Run `database/reports_migration.sql` once in the existing `edumanage` database. This adds the `reports.view` permission for Administrator and Principal roles. The Reports menu provides attendance, fee collection and examination results reports, class filtering, and CSV export for Excel. Reports are generated from the existing attendance, fee payment and student results tables; no existing data is deleted.
+
+
+## Teacher roster and teaching assignments
+
+The sample data package includes 18 fictional teacher records, 15 subjects, 12 class/stream groups (Forms 1–4, Streams A–C), and 180 teacher-subject-class assignments. To load them, first import `database/teacher_subject_results_migration.sql`, then import `database/sample_school_data.sql` into the existing `edumanage` database. The sample script is additive and uses duplicate checks; it does not create teacher login accounts. The assignment details are also supplied in `database/teacher_assignment_roster.csv` and the grouped overview in `database/teacher_roster_summary.csv`.
+
+After importing, open **Teaching Assignments** in the application to review the assignments. Create teacher login accounts separately in **User Management** and link each account to its matching teacher record.

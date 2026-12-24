@@ -1,0 +1,181 @@
+﻿Employee Number,Teacher Name,Subject,Class,Stream
+TCH-2026-001,Mary Wanjiku,Mathematics,Form 1,A
+TCH-2026-002,John Kiptoo,English,Form 1,A
+TCH-2026-003,Grace Achieng,Kiswahili,Form 1,A
+TCH-2026-004,Peter Mwangi,Biology,Form 1,A
+TCH-2026-005,Ruth Chebet,Chemistry,Form 1,A
+TCH-2026-006,Daniel Otieno,Physics,Form 1,A
+TCH-2026-007,Esther Njeri,Geography,Form 1,A
+TCH-2026-008,Samuel Mutua,History,Form 1,A
+TCH-2026-009,Faith Jepkosgei,Christian Religious Education,Form 1,A
+TCH-2026-010,David Kamau,Agriculture,Form 1,A
+TCH-2026-011,Lydia Nasimiyu,Business Studies,Form 1,A
+TCH-2026-012,Brian Ouma,Computer Studies,Form 1,A
+TCH-2026-013,Janet Muthoni,Physical Education,Form 1,A
+TCH-2026-014,Collins Kibet,Home Science,Form 1,A
+TCH-2026-015,Mercy Atieno,Art and Design,Form 1,A
+TCH-2026-002,John Kiptoo,Mathematics,Form 1,B
+TCH-2026-003,Grace Achieng,English,Form 1,B
+TCH-2026-004,Peter Mwangi,Kiswahili,Form 1,B
+TCH-2026-005,Ruth Chebet,Biology,Form 1,B
+TCH-2026-006,Daniel Otieno,Chemistry,Form 1,B
+TCH-2026-007,Esther Njeri,Physics,Form 1,B
+TCH-2026-008,Samuel Mutua,Geography,Form 1,B
+TCH-2026-009,Faith Jepkosgei,History,Form 1,B
+TCH-2026-010,David Kamau,Christian Religious Education,Form 1,B
+TCH-2026-011,Lydia Nasimiyu,Agriculture,Form 1,B
+TCH-2026-012,Brian Ouma,Business Studies,Form 1,B
+TCH-2026-013,Janet Muthoni,Computer Studies,Form 1,B
+TCH-2026-014,Collins Kibet,Physical Education,Form 1,B
+TCH-2026-015,Mercy Atieno,Home Science,Form 1,B
+TCH-2026-016,Kevin Barasa,Art and Design,Form 1,B
+TCH-2026-003,Grace Achieng,Mathematics,Form 1,C
+TCH-2026-004,Peter Mwangi,English,Form 1,C
+TCH-2026-005,Ruth Chebet,Kiswahili,Form 1,C
+TCH-2026-006,Daniel Otieno,Biology,Form 1,C
+TCH-2026-007,Esther Njeri,Chemistry,Form 1,C
+TCH-2026-008,Samuel Mutua,Physics,Form 1,C
+TCH-2026-009,Faith Jepkosgei,Geography,Form 1,C
+TCH-2026-010,David Kamau,History,Form 1,C
+TCH-2026-011,Lydia Nasimiyu,Christian Religious Education,Form 1,C
+TCH-2026-012,Brian Ouma,Agriculture,Form 1,C
+TCH-2026-013,Janet Muthoni,Business Studies,Form 1,C
+TCH-2026-014,Collins Kibet,Computer Studies,Form 1,C
+TCH-2026-015,Mercy Atieno,Physical Education,Form 1,C
+TCH-2026-016,Kevin Barasa,Home Science,Form 1,C
+TCH-2026-017,Alice Wambui,Art and Design,Form 1,C
+TCH-2026-004,Peter Mwangi,Mathematics,Form 2,A
+TCH-2026-005,Ruth Chebet,English,Form 2,A
+TCH-2026-006,Daniel Otieno,Kiswahili,Form 2,A
+TCH-2026-007,Esther Njeri,Biology,Form 2,A
+TCH-2026-008,Samuel Mutua,Chemistry,Form 2,A
+TCH-2026-009,Faith Jepkosgei,Physics,Form 2,A
+TCH-2026-010,David Kamau,Geography,Form 2,A
+TCH-2026-011,Lydia Nasimiyu,History,Form 2,A
+TCH-2026-012,Brian Ouma,Christian Religious Education,Form 2,A
+TCH-2026-013,Janet Muthoni,Agriculture,Form 2,A
+TCH-2026-014,Collins Kibet,Business Studies,Form 2,A
+TCH-2026-015,Mercy Atieno,Computer Studies,Form 2,A
+TCH-2026-016,Kevin Barasa,Physical Education,Form 2,A
+TCH-2026-017,Alice Wambui,Home Science,Form 2,A
+TCH-2026-018,Patrick Maina,Art and Design,Form 2,A
+TCH-2026-005,Ruth Chebet,Mathematics,Form 2,B
+TCH-2026-006,Daniel Otieno,English,Form 2,B
+TCH-2026-007,Esther Njeri,Kiswahili,Form 2,B
+TCH-2026-008,Samuel Mutua,Biology,Form 2,B
+TCH-2026-009,Faith Jepkosgei,Chemistry,Form 2,B
+TCH-2026-010,David Kamau,Physics,Form 2,B
+TCH-2026-011,Lydia Nasimiyu,Geography,Form 2,B
+TCH-2026-012,Brian Ouma,History,Form 2,B
+TCH-2026-013,Janet Muthoni,Christian Religious Education,Form 2,B
+TCH-2026-014,Collins Kibet,Agriculture,Form 2,B
+TCH-2026-015,Mercy Atieno,Business Studies,Form 2,B
+TCH-2026-016,Kevin Barasa,Computer Studies,Form 2,B
+TCH-2026-017,Alice Wambui,Physical Education,Form 2,B
+TCH-2026-018,Patrick Maina,Home Science,Form 2,B
+TCH-2026-001,Mary Wanjiku,Art and Design,Form 2,B
+TCH-2026-006,Daniel Otieno,Mathematics,Form 2,C
+TCH-2026-007,Esther Njeri,English,Form 2,C
+TCH-2026-008,Samuel Mutua,Kiswahili,Form 2,C
+TCH-2026-009,Faith Jepkosgei,Biology,Form 2,C
+TCH-2026-010,David Kamau,Chemistry,Form 2,C
+TCH-2026-011,Lydia Nasimiyu,Physics,Form 2,C
+TCH-2026-012,Brian Ouma,Geography,Form 2,C
+TCH-2026-013,Janet Muthoni,History,Form 2,C
+TCH-2026-014,Collins Kibet,Christian Religious Education,Form 2,C
+TCH-2026-015,Mercy Atieno,Agriculture,Form 2,C
+TCH-2026-016,Kevin Barasa,Business Studies,Form 2,C
+TCH-2026-017,Alice Wambui,Computer Studies,Form 2,C
+TCH-2026-018,Patrick Maina,Physical Education,Form 2,C
+TCH-2026-001,Mary Wanjiku,Home Science,Form 2,C
+TCH-2026-002,John Kiptoo,Art and Design,Form 2,C
+TCH-2026-007,Esther Njeri,Mathematics,Form 3,A
+TCH-2026-008,Samuel Mutua,English,Form 3,A
+TCH-2026-009,Faith Jepkosgei,Kiswahili,Form 3,A
+TCH-2026-010,David Kamau,Biology,Form 3,A
+TCH-2026-011,Lydia Nasimiyu,Chemistry,Form 3,A
+TCH-2026-012,Brian Ouma,Physics,Form 3,A
+TCH-2026-013,Janet Muthoni,Geography,Form 3,A
+TCH-2026-014,Collins Kibet,History,Form 3,A
+TCH-2026-015,Mercy Atieno,Christian Religious Education,Form 3,A
+TCH-2026-016,Kevin Barasa,Agriculture,Form 3,A
+TCH-2026-017,Alice Wambui,Business Studies,Form 3,A
+TCH-2026-018,Patrick Maina,Computer Studies,Form 3,A
+TCH-2026-001,Mary Wanjiku,Physical Education,Form 3,A
+TCH-2026-002,John Kiptoo,Home Science,Form 3,A
+TCH-2026-003,Grace Achieng,Art and Design,Form 3,A
+TCH-2026-008,Samuel Mutua,Mathematics,Form 3,B
+TCH-2026-009,Faith Jepkosgei,English,Form 3,B
+TCH-2026-010,David Kamau,Kiswahili,Form 3,B
+TCH-2026-011,Lydia Nasimiyu,Biology,Form 3,B
+TCH-2026-012,Brian Ouma,Chemistry,Form 3,B
+TCH-2026-013,Janet Muthoni,Physics,Form 3,B
+TCH-2026-014,Collins Kibet,Geography,Form 3,B
+TCH-2026-015,Mercy Atieno,History,Form 3,B
+TCH-2026-016,Kevin Barasa,Christian Religious Education,Form 3,B
+TCH-2026-017,Alice Wambui,Agriculture,Form 3,B
+TCH-2026-018,Patrick Maina,Business Studies,Form 3,B
+TCH-2026-001,Mary Wanjiku,Computer Studies,Form 3,B
+TCH-2026-002,John Kiptoo,Physical Education,Form 3,B
+TCH-2026-003,Grace Achieng,Home Science,Form 3,B
+TCH-2026-004,Peter Mwangi,Art and Design,Form 3,B
+TCH-2026-009,Faith Jepkosgei,Mathematics,Form 3,C
+TCH-2026-010,David Kamau,English,Form 3,C
+TCH-2026-011,Lydia Nasimiyu,Kiswahili,Form 3,C
+TCH-2026-012,Brian Ouma,Biology,Form 3,C
+TCH-2026-013,Janet Muthoni,Chemistry,Form 3,C
+TCH-2026-014,Collins Kibet,Physics,Form 3,C
+TCH-2026-015,Mercy Atieno,Geography,Form 3,C
+TCH-2026-016,Kevin Barasa,History,Form 3,C
+TCH-2026-017,Alice Wambui,Christian Religious Education,Form 3,C
+TCH-2026-018,Patrick Maina,Agriculture,Form 3,C
+TCH-2026-001,Mary Wanjiku,Business Studies,Form 3,C
+TCH-2026-002,John Kiptoo,Computer Studies,Form 3,C
+TCH-2026-003,Grace Achieng,Physical Education,Form 3,C
+TCH-2026-004,Peter Mwangi,Home Science,Form 3,C
+TCH-2026-005,Ruth Chebet,Art and Design,Form 3,C
+TCH-2026-010,David Kamau,Mathematics,Form 4,A
+TCH-2026-011,Lydia Nasimiyu,English,Form 4,A
+TCH-2026-012,Brian Ouma,Kiswahili,Form 4,A
+TCH-2026-013,Janet Muthoni,Biology,Form 4,A
+TCH-2026-014,Collins Kibet,Chemistry,Form 4,A
+TCH-2026-015,Mercy Atieno,Physics,Form 4,A
+TCH-2026-016,Kevin Barasa,Geography,Form 4,A
+TCH-2026-017,Alice Wambui,History,Form 4,A
+TCH-2026-018,Patrick Maina,Christian Religious Education,Form 4,A
+TCH-2026-001,Mary Wanjiku,Agriculture,Form 4,A
+TCH-2026-002,John Kiptoo,Business Studies,Form 4,A
+TCH-2026-003,Grace Achieng,Computer Studies,Form 4,A
+TCH-2026-004,Peter Mwangi,Physical Education,Form 4,A
+TCH-2026-005,Ruth Chebet,Home Science,Form 4,A
+TCH-2026-006,Daniel Otieno,Art and Design,Form 4,A
+TCH-2026-011,Lydia Nasimiyu,Mathematics,Form 4,B
+TCH-2026-012,Brian Ouma,English,Form 4,B
+TCH-2026-013,Janet Muthoni,Kiswahili,Form 4,B
+TCH-2026-014,Collins Kibet,Biology,Form 4,B
+TCH-2026-015,Mercy Atieno,Chemistry,Form 4,B
+TCH-2026-016,Kevin Barasa,Physics,Form 4,B
+TCH-2026-017,Alice Wambui,Geography,Form 4,B
+TCH-2026-018,Patrick Maina,History,Form 4,B
+TCH-2026-001,Mary Wanjiku,Christian Religious Education,Form 4,B
+TCH-2026-002,John Kiptoo,Agriculture,Form 4,B
+TCH-2026-003,Grace Achieng,Business Studies,Form 4,B
+TCH-2026-004,Peter Mwangi,Computer Studies,Form 4,B
+TCH-2026-005,Ruth Chebet,Physical Education,Form 4,B
+TCH-2026-006,Daniel Otieno,Home Science,Form 4,B
+TCH-2026-007,Esther Njeri,Art and Design,Form 4,B
+TCH-2026-012,Brian Ouma,Mathematics,Form 4,C
+TCH-2026-013,Janet Muthoni,English,Form 4,C
+TCH-2026-014,Collins Kibet,Kiswahili,Form 4,C
+TCH-2026-015,Mercy Atieno,Biology,Form 4,C
+TCH-2026-016,Kevin Barasa,Chemistry,Form 4,C
+TCH-2026-017,Alice Wambui,Physics,Form 4,C
+TCH-2026-018,Patrick Maina,Geography,Form 4,C
+TCH-2026-001,Mary Wanjiku,History,Form 4,C
+TCH-2026-002,John Kiptoo,Christian Religious Education,Form 4,C
+TCH-2026-003,Grace Achieng,Agriculture,Form 4,C
+TCH-2026-004,Peter Mwangi,Business Studies,Form 4,C
+TCH-2026-005,Ruth Chebet,Computer Studies,Form 4,C
+TCH-2026-006,Daniel Otieno,Physical Education,Form 4,C
+TCH-2026-007,Esther Njeri,Home Science,Form 4,C
+TCH-2026-008,Samuel Mutua,Art and Design,Form 4,C
