@@ -10,7 +10,7 @@ This package adds login credentials for the 18 sample teacher records.
 The account script is additive. It creates accounts only where the teacher email does not already exist, assigns the Teacher role, and links each account to the matching teacher record. It does not overwrite existing account passwords.
 
 ## Credentials
-Open `database/teacher_login_credentials.csv` for each teacher's email and temporary password. Share each teacher's own credentials privately and ask them to change the password after their first login. These are demonstration accounts using `@school.test` addresses, not real mailboxes.
+Open `database/teacher_login_credentials.csv` for each teacher's email and temporary password. Share each teacher's own credentials privately and ask them to change the password after their first login. These are demonstration accounts using `@gmail.com` addresses, not real mailboxes.
 
 Login page: `http://localhost/SchoolManagementSystem/public/login.php`
 

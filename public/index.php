@@ -11,6 +11,11 @@ $parentRole = $pdo->prepare("SELECT COUNT(*) FROM user_roles ur JOIN roles r ON 
 $parentRole->execute([$user['id'] ?? 0]);
 if ((int)$parentRole->fetchColumn() > 0 && has_permission('parent.portal.view')) { redirect('parent_portal.php'); }
 
+// Students receive a private dashboard containing only their own results and fee balance.
+$studentRole = $pdo->prepare("SELECT COUNT(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=? AND r.role_name='Student'");
+$studentRole->execute([$user['id'] ?? 0]);
+if ((int)$studentRole->fetchColumn() > 0) { redirect('student_dashboard.php'); }
+
 // Clear stale sessions (for example, if an account has been deactivated).
 if (!$user) {
     $_SESSION = [];

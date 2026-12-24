@@ -30,3 +30,9 @@ Total credential rows: 165. All emails use the reserved demonstration domain `sc
 Open `database/all_role_login_credentials.csv`. Each account has a unique temporary password. Change all passwords after first sign-in. Do not deploy these demo credentials to a public server.
 
 The parent portal currently lists linked children only. Parent fee and result views should be added with child-scoped queries before enabling those modules for Parent role.
+
+
+## Updated demo login format
+All generated demo login emails now use the @gmail.com suffix. These are sample addresses only; they are not necessarily real Gmail inboxes.
+Shared temporary password for generated demo accounts: `EduManage@2026`.
+This shared password is for local demonstration/testing only. It is not safe for a live school deployment; change it to unique passwords before real use.

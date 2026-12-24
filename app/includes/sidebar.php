@@ -1,4 +1,17 @@
 <?php
+$roleStmt = $pdo->prepare("SELECT GROUP_CONCAT(r.role_name) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE ur.user_id=?");
+$roleStmt->execute([$_SESSION['user_id'] ?? 0]);
+$sidebarRoles = (string)$roleStmt->fetchColumn();
+$isStudentSidebar = strpos($sidebarRoles, 'Student') !== false;
+
+if ($isStudentSidebar) {
+    // Student accounts see only their own dashboard, results and fee records.
+    $navigation = [
+        ['My Dashboard', 'student_dashboard.php', 'results.view', '▦'],
+        ['My Results', 'results.php', 'results.view', '▣'],
+        ['My Fees', 'fees.php', 'fees.view', 'KSh'],
+    ];
+} else {
 $navigation = [
     ['Dashboard', 'index.php', 'dashboard.view', '▦'],
     ['Students', 'students.php', 'students.view', '♙'],
@@ -12,6 +25,14 @@ $navigation = [
     ['User Management', 'users.php', 'users.manage', '⚙'],
     ['Roles & Permissions', 'roles.php', 'roles.manage', '◇']
 ];
+
+}
+
+// Add the parent portal before rendering navigation, and only for permitted users.
+if (function_exists('has_permission') && has_permission('parent.portal.view')) {
+    $navigation[] = ['Parent Portal', 'parent_portal.php', 'parent.portal.view', '♧'];
+}
+
 $currentPage = basename($_SERVER['PHP_SELF']);
 ?>
 <aside class="sidebar" id="sidebar">
@@ -35,5 +56,3 @@ $currentPage = basename($_SERVER['PHP_SELF']);
 </aside>
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-// Parent portal is only displayed to accounts with its dedicated permission.
-if (function_exists('has_permission') && has_permission('parent.portal.view')) { $navigation[] = ['Parent Portal', 'parent_portal.php', 'parent.portal.view', '♧']; }

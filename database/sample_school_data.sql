@@ -39,24 +39,24 @@ INSERT IGNORE INTO subjects(subject_name) VALUES
 
 -- Add teacher records.
 INSERT IGNORE INTO teachers(employee_number,full_name,email,employment_status) VALUES
-  ('TCH-2026-001','Mary Wanjiku','mary.wanjiku@school.test','active'),
-  ('TCH-2026-002','John Kiptoo','john.kiptoo@school.test','active'),
-  ('TCH-2026-003','Grace Achieng','grace.achieng@school.test','active'),
-  ('TCH-2026-004','Peter Mwangi','peter.mwangi@school.test','active'),
-  ('TCH-2026-005','Ruth Chebet','ruth.chebet@school.test','active'),
-  ('TCH-2026-006','Daniel Otieno','daniel.otieno@school.test','active'),
-  ('TCH-2026-007','Esther Njeri','esther.njeri@school.test','active'),
-  ('TCH-2026-008','Samuel Mutua','samuel.mutua@school.test','active'),
-  ('TCH-2026-009','Faith Jepkosgei','faith.jepkosgei@school.test','active'),
-  ('TCH-2026-010','David Kamau','david.kamau@school.test','active'),
-  ('TCH-2026-011','Lydia Nasimiyu','lydia.nasimiyu@school.test','active'),
-  ('TCH-2026-012','Brian Ouma','brian.ouma@school.test','active'),
-  ('TCH-2026-013','Janet Muthoni','janet.muthoni@school.test','active'),
-  ('TCH-2026-014','Collins Kibet','collins.kibet@school.test','active'),
-  ('TCH-2026-015','Mercy Atieno','mercy.atieno@school.test','active'),
-  ('TCH-2026-016','Kevin Barasa','kevin.barasa@school.test','active'),
-  ('TCH-2026-017','Alice Wambui','alice.wambui@school.test','active'),
-  ('TCH-2026-018','Patrick Maina','patrick.maina@school.test','active');
+  ('TCH-2026-001','Mary Wanjiku','mary.wanjiku@gmail.com','active'),
+  ('TCH-2026-002','John Kiptoo','john.kiptoo@gmail.com','active'),
+  ('TCH-2026-003','Grace Achieng','grace.achieng@gmail.com','active'),
+  ('TCH-2026-004','Peter Mwangi','peter.mwangi@gmail.com','active'),
+  ('TCH-2026-005','Ruth Chebet','ruth.chebet@gmail.com','active'),
+  ('TCH-2026-006','Daniel Otieno','daniel.otieno@gmail.com','active'),
+  ('TCH-2026-007','Esther Njeri','esther.njeri@gmail.com','active'),
+  ('TCH-2026-008','Samuel Mutua','samuel.mutua@gmail.com','active'),
+  ('TCH-2026-009','Faith Jepkosgei','faith.jepkosgei@gmail.com','active'),
+  ('TCH-2026-010','David Kamau','david.kamau@gmail.com','active'),
+  ('TCH-2026-011','Lydia Nasimiyu','lydia.nasimiyu@gmail.com','active'),
+  ('TCH-2026-012','Brian Ouma','brian.ouma@gmail.com','active'),
+  ('TCH-2026-013','Janet Muthoni','janet.muthoni@gmail.com','active'),
+  ('TCH-2026-014','Collins Kibet','collins.kibet@gmail.com','active'),
+  ('TCH-2026-015','Mercy Atieno','mercy.atieno@gmail.com','active'),
+  ('TCH-2026-016','Kevin Barasa','kevin.barasa@gmail.com','active'),
+  ('TCH-2026-017','Alice Wambui','alice.wambui@gmail.com','active'),
+  ('TCH-2026-018','Patrick Maina','patrick.maina@gmail.com','active');
 
 -- Add 8 sample learners to each of the 12 class/stream groups.
 -- Names and admission numbers are generated as fixed records; rerunning will not duplicate them.
