@@ -1,33 +1,42 @@
 <?php
 require_once __DIR__ . '/../app/helpers/auth.php';
 require_permission('users.manage');
-$pageTitle = 'User Management';
-$user = current_user();
+$pageTitle='User Management'; $user=current_user(); $success=''; $error='';
+if($_SERVER['REQUEST_METHOD']==='POST'){
+ verify_csrf_token(); $action=$_POST['action']??'';
+ try{
+  if($action==='save'){
+   $id=(int)($_POST['id']??0); $name=trim($_POST['full_name']??''); $email=strtolower(trim($_POST['email']??'')); $password=$_POST['password']??''; $status=$_POST['status']??'active'; $roleIds=array_values(array_unique(array_filter(array_map('intval',$_POST['role_ids']??[]),fn($v)=>$v>0)));
+   if($name===''||strlen($name)>150||!filter_var($email,FILTER_VALIDATE_EMAIL)||strlen($email)>150) throw new RuntimeException('Enter a valid full name and email address.');
+   if(!in_array($status,['active','inactive'],true)) throw new RuntimeException('Invalid account status.');
+   if(!$id && strlen($password)<8) throw new RuntimeException('A new user password must contain at least 8 characters.');
+   if($password!=='' && strlen($password)<8) throw new RuntimeException('Password must contain at least 8 characters.');
+   if(!$roleIds) throw new RuntimeException('Assign at least one role to this user.');
+   $marks=implode(',',array_fill(0,count($roleIds),'?')); $chk=$pdo->prepare("SELECT COUNT(*) FROM roles WHERE id IN ($marks)");$chk->execute($roleIds);if((int)$chk->fetchColumn()!==count($roleIds))throw new RuntimeException('One or more selected roles do not exist.');
+   if($id===(int)$user['id']) {
+    if($status==='inactive') throw new RuntimeException('You cannot deactivate your own account while signed in.');
+    $own=$pdo->prepare('SELECT role_id FROM user_roles WHERE user_id=?'); $own->execute([$id]); $ownRoles=array_map('intval',$own->fetchAll(PDO::FETCH_COLUMN)); sort($ownRoles); $newRoles=$roleIds; sort($newRoles);
+    if($ownRoles!==$newRoles) throw new RuntimeException('For security, you cannot change your own assigned roles. Ask another administrator to do this.');
+   }
+   $pdo->beginTransaction();
+   if($id){ if($password!==''){$st=$pdo->prepare('UPDATE users SET full_name=?,email=?,password=?,status=? WHERE id=?');$st->execute([$name,$email,password_hash($password,PASSWORD_DEFAULT),$status,$id]);}else{$st=$pdo->prepare('UPDATE users SET full_name=?,email=?,status=? WHERE id=?');$st->execute([$name,$email,$status,$id]);} }
+   else{$st=$pdo->prepare('INSERT INTO users(full_name,email,password,status) VALUES(?,?,?,?)');$st->execute([$name,$email,password_hash($password,PASSWORD_DEFAULT),$status]);$id=(int)$pdo->lastInsertId();}
+   $st=$pdo->prepare('DELETE FROM user_roles WHERE user_id=?');$st->execute([$id]);$st=$pdo->prepare('INSERT INTO user_roles(user_id,role_id) VALUES(?,?)');foreach($roleIds as $rid)$st->execute([$id,$rid]);
+   $pdo->commit();$_SESSION['users_flash']='User account saved successfully.';redirect('users.php');
+  }
+  if($action==='delete'){$id=(int)($_POST['id']??0);if($id<1)throw new RuntimeException('Invalid user selected.');if($id===(int)$user['id'])throw new RuntimeException('You cannot delete your own account.');$st=$pdo->prepare('SELECT COUNT(*) FROM user_roles ur JOIN roles r ON r.id=ur.role_id WHERE r.role_name=\'Administrator\' AND ur.user_id=?');$st->execute([$id]);$isAdmin=(int)$st->fetchColumn()>0;if($isAdmin){$count=(int)$pdo->query("SELECT COUNT(DISTINCT u.id) FROM users u JOIN user_roles ur ON ur.user_id=u.id JOIN roles r ON r.id=ur.role_id WHERE r.role_name='Administrator' AND u.status='active'")->fetchColumn();$st=$pdo->prepare("SELECT status FROM users WHERE id=?");$st->execute([$id]);if($count<=1&&$st->fetchColumn()==='active')throw new RuntimeException('The last active administrator cannot be deleted.');}$st=$pdo->prepare('DELETE FROM users WHERE id=?');$st->execute([$id]);$_SESSION['users_flash']='User account deleted.';redirect('users.php');}
+ }catch(PDOException $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e->getCode()==='23000'?'That email address is already registered.':'Database error while saving the user.';error_log($e->getMessage());}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e->getMessage();}
+}
+if(!empty($_SESSION['users_flash'])){$success=$_SESSION['users_flash'];unset($_SESSION['users_flash']);}
+$roles=$pdo->query('SELECT id,role_name FROM roles ORDER BY role_name')->fetchAll();$edit=null;$assigned=[];
+if(isset($_GET['edit'])&&ctype_digit((string)$_GET['edit'])){$st=$pdo->prepare('SELECT id,full_name,email,status FROM users WHERE id=?');$st->execute([$_GET['edit']]);$edit=$st->fetch()?:null;if($edit){$st=$pdo->prepare('SELECT role_id FROM user_roles WHERE user_id=?');$st->execute([$edit['id']]);$assigned=array_map('intval',$st->fetchAll(PDO::FETCH_COLUMN));}}
+$q=trim($_GET['q']??'');$sql='SELECT u.id,u.full_name,u.email,u.status,u.created_at,GROUP_CONCAT(r.role_name ORDER BY r.role_name SEPARATOR ", ") AS role_names FROM users u LEFT JOIN user_roles ur ON ur.user_id=u.id LEFT JOIN roles r ON r.id=ur.role_id WHERE 1=1';$params=[];if($q!==''){$sql.=' AND (u.full_name LIKE ? OR u.email LIKE ?)';$params=['%'.$q.'%','%'.$q.'%'];}$sql.=' GROUP BY u.id ORDER BY u.created_at DESC';$st=$pdo->prepare($sql);$st->execute($params);$users=$st->fetchAll();
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>User Management | EduManage</title>
-<link rel="stylesheet" href="assets/css/style.css">
-</head>
-<body>
-<div class="layout">
-<?php require __DIR__ . '/../app/includes/sidebar.php'; ?>
-<main class="main-content">
-<?php require __DIR__ . '/../app/includes/header.php'; ?>
-<section class="content-card module-card">
-<div class="module-heading">
-<div class="module-symbol">U</div>
-<div><span class="eyebrow-dark">EDUMANAGE MODULE</span><h2>System users</h2></div>
-</div>
-<p class="module-message">Create, edit, deactivate and assign roles to system accounts in the user management milestone.</p>
-<div class="module-status"><span class="status-dot"></span> Module navigation is working</div>
-<p class="module-next">This page is a functional navigation destination. Full create, read, update and delete (CRUD) operations will be implemented as the next development step.</p>
-<a class="back-link" href="index.php">← Return to dashboard</a>
-</section>
-<?php require __DIR__ . '/../app/includes/footer.php'; ?>
-</main></div>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>User Management | EduManage</title><link rel="stylesheet" href="assets/css/style.css"><style>
+.um-wrap{display:grid;gap:18px}.um-panel{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px}.um-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:13px}.um-form label{font-size:13px;font-weight:600;color:#334155}.um-form input,.um-form select,.um-search input{width:100%;margin-top:6px;padding:10px;border:1px solid #cbd5e1;border-radius:8px}.um-roles{display:flex;gap:12px;flex-wrap:wrap}.um-roles label{font-weight:500}.um-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.um-btn{border:0;border-radius:8px;padding:9px 13px;background:#1d4ed8;color:#fff;text-decoration:none;cursor:pointer;font-weight:600}.um-btn.alt{background:#e2e8f0;color:#1e293b}.um-btn.danger{background:#dc2626}.um-table-wrap{overflow-x:auto}.um-table{width:100%;border-collapse:collapse;min-width:700px}.um-table th,.um-table td{text-align:left;padding:12px;border-bottom:1px solid #e8edf4;font-size:13px}.um-table th{background:#f8fafc}.um-search{display:flex;gap:8px;margin-bottom:14px}.um-search input{max-width:420px;margin:0}.um-pill{padding:4px 8px;border-radius:20px;background:#dcfce7;color:#166534}.um-pill.inactive{background:#fee2e2;color:#991b1b}
+</style></head><body><div class="layout"><?php require __DIR__.'/../app/includes/sidebar.php';?><main class="main-content"><?php require __DIR__.'/../app/includes/header.php';?><div class="um-wrap">
+<?php if($success):?><div class="alert success"><?=escape($success)?></div><?php endif;?><?php if($error):?><div class="alert error"><?=escape($error)?></div><?php endif;?>
+<section class="um-panel"><h3><?=$edit?'Edit user account':'Create user account'?></h3><form method="post" class="um-form"><input type="hidden" name="csrf_token" value="<?=escape(csrf_token())?>"><input type="hidden" name="action" value="save"><input type="hidden" name="id" value="<?=escape($edit['id']??'')?>">
+<label>Full name<input name="full_name" maxlength="150" required value="<?=escape($edit['full_name']??'')?>"></label><label>Email address<input type="email" name="email" maxlength="150" required value="<?=escape($edit['email']??'')?>"></label><label><?=$edit?'New password (leave blank to keep current)':'Temporary password (minimum 8 characters)'?><input type="password" name="password" <?=$edit?'':'required minlength="8"'?> minlength="8" autocomplete="new-password"></label><label>Account status<select name="status"><option value="active" <?=($edit['status']??'active')==='active'?'selected':''?>>Active</option><option value="inactive" <?=($edit['status']??'')==='inactive'?'selected':''?>>Inactive</option></select></label>
+<div style="grid-column:1/-1"><strong style="font-size:13px">Assign role(s)</strong><div class="um-roles" style="margin-top:9px"><?php foreach($roles as $r):?><label><input type="checkbox" name="role_ids[]" value="<?=$r['id']?>" <?=in_array((int)$r['id'],$assigned,true)?'checked':''?>> <?=escape($r['role_name'])?></label><?php endforeach;?></div></div><div class="um-actions" style="grid-column:1/-1"><button class="um-btn"><?=$edit?'Update user':'Create user'?></button><?php if($edit):?><a class="um-btn alt" href="users.php">Cancel</a><?php endif;?></div></form></section>
+<section class="um-panel"><h3>System user accounts</h3><form method="get" class="um-search"><input type="search" name="q" value="<?=escape($q)?>" placeholder="Search by name or email"><button class="um-btn">Search</button><a class="um-btn alt" href="users.php">Reset</a></form><div class="um-table-wrap"><table class="um-table"><thead><tr><th>Name</th><th>Email</th><th>Assigned role(s)</th><th>Status</th><th>Created</th><th>Actions</th></tr></thead><tbody><?php if(!$users):?><tr><td colspan="6">No user accounts found.</td></tr><?php else:foreach($users as $u):?><tr><td><?=escape($u['full_name'])?></td><td><?=escape($u['email'])?></td><td><?=escape($u['role_names']?:'No role assigned')?></td><td><span class="um-pill <?=escape($u['status'])?>"><?=escape($u['status'])?></span></td><td><?=escape($u['created_at'])?></td><td><div class="um-actions"><a class="um-btn alt" href="users.php?edit=<?=$u['id']?>">Edit</a><form method="post" onsubmit="return confirm('Permanently delete this user account?')"><input type="hidden" name="csrf_token" value="<?=escape(csrf_token())?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?=$u['id']?>"><button class="um-btn danger">Delete</button></form></div></td></tr><?php endforeach;endif;?></tbody></table></div></section></div><?php require __DIR__.'/../app/includes/footer.php';?></main></div></body></html>

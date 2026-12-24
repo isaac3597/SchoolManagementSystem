@@ -1,33 +1,6 @@
 <?php
-require_once __DIR__ . '/../app/helpers/auth.php';
-require_permission('attendance.manage');
-$pageTitle = 'Attendance';
-$user = current_user();
+require_once __DIR__.'/../app/helpers/auth.php';require_permission('attendance.manage');$pageTitle='Attendance';$user=current_user();$error='';$message=$_SESSION['flash_success']??'';unset($_SESSION['flash_success']);$date=$_GET['date']??date('Y-m-d');if(!preg_match('/^\d{4}-\d{2}-\d{2}$/',$date))$date=date('Y-m-d');
+if($_SERVER['REQUEST_METHOD']==='POST'){verify_csrf_token();try{$date=$_POST['attendance_date']??date('Y-m-d');$statuses=$_POST['status']??[];if(!preg_match('/^\d{4}-\d{2}-\d{2}$/',$date))throw new RuntimeException('Select a valid attendance date.');$pdo->beginTransaction();$save=$pdo->prepare("INSERT INTO attendance(student_id,attendance_date,attendance_status) VALUES(?,?,?) ON DUPLICATE KEY UPDATE attendance_status=VALUES(attendance_status)");foreach($statuses as $studentId=>$status){$studentId=(int)$studentId;if(!in_array($status,['present','absent','late','excused'],true))continue;$save->execute([$studentId,$date,$status]);}$pdo->commit();$_SESSION['flash_success']='Attendance saved for '.date('d M Y',strtotime($date)).'.';redirect('attendance.php?date='.urlencode($date));}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e instanceof PDOException?'Database error while saving attendance. Check the attendance table and student records.':$e->getMessage();}}
+$classes=$pdo->query('SELECT id,class_name,stream FROM classes ORDER BY class_name,stream')->fetchAll(PDO::FETCH_ASSOC);$classId=(int)($_GET['class_id']??0);$sql="SELECT s.id,s.admission_number,s.full_name,c.class_name,c.stream,a.attendance_status FROM students s LEFT JOIN classes c ON c.id=s.class_id LEFT JOIN attendance a ON a.student_id=s.id AND a.attendance_date=? WHERE s.status='active'";$params=[$date];if($classId){$sql.=' AND s.class_id=?';$params[]=$classId;}$sql.=' ORDER BY c.class_name,c.stream,s.full_name';$q=$pdo->prepare($sql);$q->execute($params);$students=$q->fetchAll(PDO::FETCH_ASSOC);$counts=['present'=>0,'absent'=>0,'late'=>0,'excused'=>0];foreach($students as $s)if(isset($counts[$s['attendance_status']??'']))$counts[$s['attendance_status']]++;
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Attendance | EduManage</title>
-<link rel="stylesheet" href="assets/css/style.css">
-</head>
-<body>
-<div class="layout">
-<?php require __DIR__ . '/../app/includes/sidebar.php'; ?>
-<main class="main-content">
-<?php require __DIR__ . '/../app/includes/header.php'; ?>
-<section class="content-card module-card">
-<div class="module-heading">
-<div class="module-symbol">A</div>
-<div><span class="eyebrow-dark">EDUMANAGE MODULE</span><h2>Attendance overview</h2></div>
-</div>
-<p class="module-message">Attendance records will be captured by class and date in the attendance management milestone.</p>
-<div class="module-status"><span class="status-dot"></span> Module navigation is working</div>
-<p class="module-next">This page is a functional navigation destination. Full create, read, update and delete (CRUD) operations will be implemented as the next development step.</p>
-<a class="back-link" href="index.php">← Return to dashboard</a>
-</section>
-<?php require __DIR__ . '/../app/includes/footer.php'; ?>
-</main></div>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Attendance | EduManage</title><link rel="stylesheet" href="assets/css/style.css"><style>.awrap{display:grid;gap:18px}.apanel{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px;overflow:auto}.afilter{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:15px}.afilter label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}.afilter input,.afilter select,.astatus{padding:9px;border:1px solid #cbd5e1;border-radius:8px}.abtn{padding:10px 14px;border:0;border-radius:8px;background:#1d4ed8;color:#fff;cursor:pointer}.atable{width:100%;border-collapse:collapse;min-width:680px}.atable th,.atable td{padding:11px;text-align:left;border-bottom:1px solid #e5e7eb;font-size:13px}.atable th{background:#f8fafc}.astats{display:flex;gap:10px;flex-wrap:wrap}.astat{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:13px;min-width:110px}.astat b{display:block;font-size:21px}.amsg{padding:12px;border-radius:8px;background:#ecfdf5;color:#166534}.amsg.err{background:#fef2f2;color:#991b1b}</style></head><body><div class="layout"><?php require __DIR__.'/../app/includes/sidebar.php';?><main class="main-content"><?php require __DIR__.'/../app/includes/header.php';?><div class="awrap"><section class="content-card module-card"><div class="module-heading"><div class="module-symbol">A</div><div><span class="eyebrow-dark">EDUMANAGE MODULE</span><h2>Student attendance</h2><p>Record daily attendance and review attendance totals.</p></div></div></section><?php if($message):?><div class="amsg"><?=escape($message)?></div><?php endif;?><?php if($error):?><div class="amsg err"><?=escape($error)?></div><?php endif;?><section class="apanel"><form method="get" class="afilter"><div><label>Attendance date</label><input type="date" name="date" value="<?=escape($date)?>"></div><div><label>Class</label><select name="class_id"><option value="0">All classes</option><?php foreach($classes as $c):?><option value="<?=(int)$c['id']?>" <?=$classId===(int)$c['id']?'selected':''?>><?=escape($c['class_name'].($c['stream']?' - '.$c['stream']:''))?></option><?php endforeach;?></select></div><button class="abtn">Load register</button></form><div class="astats"><div class="astat">Present<b><?=$counts['present']?></b></div><div class="astat">Absent<b><?=$counts['absent']?></b></div><div class="astat">Late<b><?=$counts['late']?></b></div><div class="astat">Excused<b><?=$counts['excused']?></b></div></div></section><section class="apanel"><h3>Daily attendance register</h3><?php if(!$students):?><p>No active students found for this selection. Add students or change the class filter.</p><?php else:?><form method="post"><input type="hidden" name="csrf_token" value="<?=escape(csrf_token())?>"><input type="hidden" name="attendance_date" value="<?=escape($date)?>"><div style="overflow:auto"><table class="atable"><thead><tr><th>#</th><th>Admission No.</th><th>Student name</th><th>Class</th><th>Attendance status</th></tr></thead><tbody><?php foreach($students as $i=>$s):?><tr><td><?=$i+1?></td><td><?=escape($s['admission_number'])?></td><td><?=escape($s['full_name'])?></td><td><?=escape(trim(($s['class_name']??'').(($s['stream']??'')?' - '.$s['stream']:''))?:'Unassigned')?></td><td><select class="astatus" name="status[<?=(int)$s['id']?>]"><option value="present" <?=($s['attendance_status']??'present')==='present'?'selected':''?>>Present</option><option value="absent" <?=($s['attendance_status']??'')==='absent'?'selected':''?>>Absent</option><option value="late" <?=($s['attendance_status']??'')==='late'?'selected':''?>>Late</option><option value="excused" <?=($s['attendance_status']??'')==='excused'?'selected':''?>>Excused</option></select></td></tr><?php endforeach;?></tbody></table></div><p><button class="abtn" type="submit">Save attendance</button></p></form><?php endif;?></section></div><?php require __DIR__.'/../app/includes/footer.php';?></main></div></body></html>

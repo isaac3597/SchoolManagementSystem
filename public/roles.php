@@ -1,33 +1,29 @@
 <?php
 require_once __DIR__ . '/../app/helpers/auth.php';
 require_permission('roles.manage');
-$pageTitle = 'Roles & Permissions';
-$user = current_user();
+$pageTitle='Roles & Permissions';$user=current_user();$success='';$error='';
+if($_SERVER['REQUEST_METHOD']==='POST'){
+ verify_csrf_token();$action=$_POST['action']??'';
+ try{
+  if($action==='save'){
+   $id=(int)($_POST['id']??0);$name=trim($_POST['role_name']??'');$description=trim($_POST['description']??'');$permissionIds=array_values(array_unique(array_filter(array_map('intval',$_POST['permission_ids']??[]),fn($v)=>$v>0)));
+   if($name===''||strlen($name)>50||strlen($description)>255)throw new RuntimeException('Enter a role name (maximum 50 characters) and a description (maximum 255 characters).');
+   $pdo->beginTransaction();
+   if($id){$st=$pdo->prepare('SELECT role_name FROM roles WHERE id=?');$st->execute([$id]);$existingName=$st->fetchColumn();if(!$existingName)throw new RuntimeException('Role not found.');$st=$pdo->prepare('UPDATE roles SET role_name=?,description=? WHERE id=?');$st->execute([$name,$description?:null,$id]);$roleId=$id;}else{$st=$pdo->prepare('INSERT INTO roles(role_name,description) VALUES(?,?)');$st->execute([$name,$description?:null]);$roleId=(int)$pdo->lastInsertId();}
+   if($permissionIds){$marks=implode(',',array_fill(0,count($permissionIds),'?'));$st=$pdo->prepare("SELECT COUNT(*) FROM permissions WHERE id IN ($marks)");$st->execute($permissionIds);if((int)$st->fetchColumn()!==count($permissionIds))throw new RuntimeException('One or more selected permissions do not exist.');}
+   if(($existingName??'')==='Administrator' || $name==='Administrator'){$permissionIds=array_map('intval',$pdo->query('SELECT id FROM permissions')->fetchAll(PDO::FETCH_COLUMN));}
+   $st=$pdo->prepare('DELETE FROM role_permissions WHERE role_id=?');$st->execute([$roleId]);$st=$pdo->prepare('INSERT INTO role_permissions(role_id,permission_id) VALUES(?,?)');foreach($permissionIds as $pid)$st->execute([$roleId,$pid]);$pdo->commit();$_SESSION['roles_flash']='Role and permissions saved successfully.';redirect('roles.php');
+  }
+  if($action==='delete'){$id=(int)($_POST['id']??0);$st=$pdo->prepare('SELECT role_name FROM roles WHERE id=?');$st->execute([$id]);$name=$st->fetchColumn();if(!$name)throw new RuntimeException('Role not found.');if($name==='Administrator')throw new RuntimeException('The Administrator role is protected and cannot be deleted.');$st=$pdo->prepare('DELETE FROM roles WHERE id=?');$st->execute([$id]);$_SESSION['roles_flash']='Role deleted. Users assigned only to this role will need another role assigned.';redirect('roles.php');}
+ }catch(PDOException $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e->getCode()==='23000'?'That role name is already in use.':'Database error while saving the role.';error_log($e->getMessage());}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e->getMessage();}
+}
+if(!empty($_SESSION['roles_flash'])){$success=$_SESSION['roles_flash'];unset($_SESSION['roles_flash']);}
+$permissions=$pdo->query('SELECT id,permission_name,description FROM permissions ORDER BY permission_name')->fetchAll();$edit=null;$selected=[];
+if(isset($_GET['edit'])&&ctype_digit((string)$_GET['edit'])){$st=$pdo->prepare('SELECT * FROM roles WHERE id=?');$st->execute([$_GET['edit']]);$edit=$st->fetch()?:null;if($edit){$st=$pdo->prepare('SELECT permission_id FROM role_permissions WHERE role_id=?');$st->execute([$edit['id']]);$selected=array_map('intval',$st->fetchAll(PDO::FETCH_COLUMN));}}
+$roles=$pdo->query('SELECT r.id,r.role_name,r.description,COUNT(DISTINCT ur.user_id) AS user_count,COUNT(DISTINCT rp.permission_id) AS permission_count FROM roles r LEFT JOIN user_roles ur ON ur.role_id=r.id LEFT JOIN role_permissions rp ON rp.role_id=r.id GROUP BY r.id ORDER BY r.role_name')->fetchAll();
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Roles & Permissions | EduManage</title>
-<link rel="stylesheet" href="assets/css/style.css">
-</head>
-<body>
-<div class="layout">
-<?php require __DIR__ . '/../app/includes/sidebar.php'; ?>
-<main class="main-content">
-<?php require __DIR__ . '/../app/includes/header.php'; ?>
-<section class="content-card module-card">
-<div class="module-heading">
-<div class="module-symbol">R</div>
-<div><span class="eyebrow-dark">EDUMANAGE MODULE</span><h2>Access control</h2></div>
-</div>
-<p class="module-message">Manage roles and assign permissions to control access to EduManage modules in this section.</p>
-<div class="module-status"><span class="status-dot"></span> Module navigation is working</div>
-<p class="module-next">This page is a functional navigation destination. Full create, read, update and delete (CRUD) operations will be implemented as the next development step.</p>
-<a class="back-link" href="index.php">← Return to dashboard</a>
-</section>
-<?php require __DIR__ . '/../app/includes/footer.php'; ?>
-</main></div>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Roles & Permissions | EduManage</title><link rel="stylesheet" href="assets/css/style.css"><style>
+.rp-wrap{display:grid;gap:18px}.rp-panel{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px}.rp-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}.rp-form label{font-size:13px;font-weight:600;color:#334155}.rp-form input,.rp-form textarea{display:block;width:100%;margin-top:6px;padding:10px;border:1px solid #cbd5e1;border-radius:8px}.rp-permissions{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:9px}.rp-perm{border:1px solid #e2e8f0;border-radius:9px;padding:10px;display:flex;gap:8px;align-items:flex-start}.rp-perm small{display:block;color:#64748b;font-weight:400;margin-top:3px}.rp-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.rp-btn{border:0;border-radius:8px;padding:9px 13px;background:#1d4ed8;color:#fff;text-decoration:none;cursor:pointer;font-weight:600}.rp-btn.alt{background:#e2e8f0;color:#1e293b}.rp-btn.danger{background:#dc2626}.rp-table-wrap{overflow-x:auto}.rp-table{width:100%;border-collapse:collapse;min-width:650px}.rp-table th,.rp-table td{text-align:left;padding:12px;border-bottom:1px solid #e8edf4;font-size:13px}.rp-table th{background:#f8fafc}
+</style></head><body><div class="layout"><?php require __DIR__.'/../app/includes/sidebar.php';?><main class="main-content"><?php require __DIR__.'/../app/includes/header.php';?><div class="rp-wrap"><?php if($success):?><div class="alert success"><?=escape($success)?></div><?php endif;?><?php if($error):?><div class="alert error"><?=escape($error)?></div><?php endif;?>
+<section class="rp-panel"><h3><?=$edit?'Edit role and permissions':'Create role'?></h3><form method="post" class="rp-form"><input type="hidden" name="csrf_token" value="<?=escape(csrf_token())?>"><input type="hidden" name="action" value="save"><input type="hidden" name="id" value="<?=escape($edit['id']??'')?>"><label>Role name<input name="role_name" maxlength="50" required value="<?=escape($edit['role_name']??'')?>" placeholder="e.g. Librarian"></label><label>Description<textarea name="description" maxlength="255" rows="2"><?=escape($edit['description']??'')?></textarea></label><div style="grid-column:1/-1"><strong style="font-size:14px">Permissions</strong><p style="font-size:12px;color:#64748b;margin:5px 0 10px">Select the modules and actions this role is allowed to access.</p></div><div class="rp-permissions"><?php foreach($permissions as $p):?><label class="rp-perm"><input type="checkbox" name="permission_ids[]" value="<?=$p['id']?>" <?=in_array((int)$p['id'],$selected,true)?'checked':''?>><span><?=escape($p['permission_name'])?><small><?=escape($p['description']??'')?></small></span></label><?php endforeach;?></div><div class="rp-actions" style="grid-column:1/-1"><button class="rp-btn"><?=$edit?'Save role changes':'Create role'?></button><?php if($edit):?><a class="rp-btn alt" href="roles.php">Cancel</a><?php endif;?></div></form></section>
+<section class="rp-panel"><h3>Existing roles</h3><div class="rp-table-wrap"><table class="rp-table"><thead><tr><th>Role</th><th>Description</th><th>Users</th><th>Permissions</th><th>Actions</th></tr></thead><tbody><?php foreach($roles as $r):?><tr><td><strong><?=escape($r['role_name'])?></strong></td><td><?=escape($r['description']?:'—')?></td><td><?=number_format((int)$r['user_count'])?></td><td><?=number_format((int)$r['permission_count'])?></td><td><div class="rp-actions"><a class="rp-btn alt" href="roles.php?edit=<?=$r['id']?>">Edit permissions</a><?php if($r['role_name']!=='Administrator'):?><form method="post" onsubmit="return confirm('Delete this role? Its role assignments will also be removed.')"><input type="hidden" name="csrf_token" value="<?=escape(csrf_token())?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?=$r['id']?>"><button class="rp-btn danger">Delete</button></form><?php else:?><span style="font-size:12px;color:#64748b">Protected role</span><?php endif;?></div></td></tr><?php endforeach;?></tbody></table></div></section></div><?php require __DIR__.'/../app/includes/footer.php';?></main></div></body></html>

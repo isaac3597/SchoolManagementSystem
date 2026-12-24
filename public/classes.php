@@ -1,33 +1,6 @@
 <?php
-require_once __DIR__ . '/../app/helpers/auth.php';
-require_permission('classes.manage');
-$pageTitle = 'Classes';
-$user = current_user();
+require_once __DIR__.'/../app/helpers/auth.php'; require_permission('classes.manage'); $pageTitle='Classes';$user=current_user();$error='';$message=$_SESSION['flash_success']??'';unset($_SESSION['flash_success']);
+if($_SERVER['REQUEST_METHOD']==='POST'){verify_csrf_token();try{$action=$_POST['action']??'';if($action==='save'){$id=(int)($_POST['id']??0);$name=trim($_POST['class_name']??'');$stream=trim($_POST['stream']??'');if($name==='')throw new RuntimeException('Class name is required.');if($id){$q=$pdo->prepare('UPDATE classes SET class_name=?,stream=? WHERE id=?');$q->execute([$name,$stream?:null,$id]);}else{$q=$pdo->prepare('INSERT INTO classes(class_name,stream) VALUES(?,?)');$q->execute([$name,$stream?:null]);}$_SESSION['flash_success']=$id?'Class updated.':'Class added.';redirect('classes.php');}if($action==='delete'){$q=$pdo->prepare('DELETE FROM classes WHERE id=?');$q->execute([(int)$_POST['id']]);$_SESSION['flash_success']='Class deleted. Students previously assigned to it are now unassigned.';redirect('classes.php');}}catch(PDOException $e){$error=$e->getCode()==='23000'?'This class cannot be deleted because it is referenced by other records.':'Database error while saving the class.';}catch(Throwable $e){$error=$e->getMessage();}}
+$editing=null;if(isset($_GET['edit'])){$q=$pdo->prepare('SELECT * FROM classes WHERE id=?');$q->execute([(int)$_GET['edit']]);$editing=$q->fetch(PDO::FETCH_ASSOC)?:null;}$classes=$pdo->query('SELECT c.*,COUNT(s.id) student_count FROM classes c LEFT JOIN students s ON s.class_id=c.id GROUP BY c.id ORDER BY c.class_name,c.stream')->fetchAll(PDO::FETCH_ASSOC);
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Classes | EduManage</title>
-<link rel="stylesheet" href="assets/css/style.css">
-</head>
-<body>
-<div class="layout">
-<?php require __DIR__ . '/../app/includes/sidebar.php'; ?>
-<main class="main-content">
-<?php require __DIR__ . '/../app/includes/header.php'; ?>
-<section class="content-card module-card">
-<div class="module-heading">
-<div class="module-symbol">C</div>
-<div><span class="eyebrow-dark">EDUMANAGE MODULE</span><h2>Class register</h2></div>
-</div>
-<p class="module-message">Class records are currently seeded in the database. Class creation and editing will be added in the next CRUD milestone.</p>
-<div class="module-status"><span class="status-dot"></span> Module navigation is working</div>
-<p class="module-next">This page is a functional navigation destination. Full create, read, update and delete (CRUD) operations will be implemented as the next development step.</p>
-<a class="back-link" href="index.php">← Return to dashboard</a>
-</section>
-<?php require __DIR__ . '/../app/includes/footer.php'; ?>
-</main></div>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Classes | EduManage</title><link rel="stylesheet" href="assets/css/style.css"><style>.cwrap{display:grid;gap:18px}.cpanel{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px;overflow:auto}.cform{display:flex;gap:12px;flex-wrap:wrap}.cform label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}.cform input{padding:10px;border:1px solid #cbd5e1;border-radius:8px}.cbtn{padding:10px 14px;border:0;border-radius:8px;background:#1d4ed8;color:#fff;text-decoration:none;cursor:pointer}.cbtn.alt{background:#e2e8f0;color:#1e293b}.ctable{width:100%;border-collapse:collapse;min-width:550px}.ctable th,.ctable td{padding:12px;text-align:left;border-bottom:1px solid #e5e7eb}.ctable th{background:#f8fafc}.cmsg{padding:12px;background:#ecfdf5;color:#166534;border-radius:8px}.cmsg.err{background:#fef2f2;color:#991b1b}</style></head><body><div class="layout"><?php require __DIR__.'/../app/includes/sidebar.php';?><main class="main-content"><?php require __DIR__.'/../app/includes/header.php';?><div class="cwrap"><section class="content-card module-card"><div class="module-heading"><div class="module-symbol">C</div><div><span class="eyebrow-dark">EDUMANAGE MODULE</span><h2>Classes and streams</h2><p>Create classes and track the number of enrolled students.</p></div></div></section><?php if($message):?><div class="cmsg"><?=escape($message)?></div><?php endif;?><?php if($error):?><div class="cmsg err"><?=escape($error)?></div><?php endif;?><section class="cpanel"><h3><?=$editing?'Edit class':'Add a class'?></h3><form method="post" class="cform"><input type="hidden" name="csrf_token" value="<?=escape(csrf_token())?>"><input type="hidden" name="action" value="save"><input type="hidden" name="id" value="<?=escape($editing['id']??'')?>"><div><label>Class name *</label><input name="class_name" required maxlength="50" placeholder="e.g. Form 1" value="<?=escape($editing['class_name']??'')?>"></div><div><label>Stream</label><input name="stream" maxlength="50" placeholder="e.g. East" value="<?=escape($editing['stream']??'')?>"></div><div style="align-self:end"><button class="cbtn"><?=$editing?'Update class':'Add class'?></button> <?php if($editing):?><a class="cbtn alt" href="classes.php">Cancel</a><?php endif;?></div></form></section><section class="cpanel"><h3>Class register</h3><table class="ctable"><thead><tr><th>#</th><th>Class</th><th>Stream</th><th>Students</th><th>Actions</th></tr></thead><tbody><?php if(!$classes):?><tr><td colspan="5">No classes have been added.</td></tr><?php else:foreach($classes as $i=>$c):?><tr><td><?=$i+1?></td><td><?=escape($c['class_name'])?></td><td><?=escape($c['stream']??'—')?></td><td><?=(int)$c['student_count']?></td><td><a class="cbtn alt" href="?edit=<?=(int)$c['id']?>">Edit</a> <form method="post" style="display:inline" onsubmit="return confirm('Delete this class? Students assigned to it will become unassigned.')"><input type="hidden" name="csrf_token" value="<?=escape(csrf_token())?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?=(int)$c['id']?>"><button class="cbtn" style="background:#dc2626">Delete</button></form></td></tr><?php endforeach;endif;?></tbody></table></section></div><?php require __DIR__.'/../app/includes/footer.php';?></main></div></body></html>

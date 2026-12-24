@@ -1,33 +1,26 @@
 <?php
 require_once __DIR__ . '/../app/helpers/auth.php';
 require_permission('teachers.view');
-$pageTitle = 'Teachers';
-$user = current_user();
+$pageTitle='Teachers'; $user=current_user(); $canManage=has_permission('teachers.manage'); $error=''; $message=$_SESSION['flash_success']??''; unset($_SESSION['flash_success']);
+if($_SERVER['REQUEST_METHOD']==='POST'){
+ if(!$canManage){http_response_code(403);exit('Access denied.');} verify_csrf_token(); $action=$_POST['action']??'';
+ try{
+  if($action==='save'){
+   $id=(int)($_POST['id']??0); $number=trim($_POST['employee_number']??''); $name=trim($_POST['full_name']??''); $email=trim($_POST['email']??''); $status=$_POST['employment_status']??'active';
+   if($name==='') throw new RuntimeException('Teacher full name is required.'); if(!in_array($status,['active','inactive'],true)) throw new RuntimeException('Invalid employment status.'); if($email!==''&&!filter_var($email,FILTER_VALIDATE_EMAIL)) throw new RuntimeException('Enter a valid email address.');
+   if($id){$q=$pdo->prepare('UPDATE teachers SET employee_number=?,full_name=?,email=?,employment_status=? WHERE id=?');$q->execute([$number?:null,$name,$email?:null,$status,$id]);}else{$q=$pdo->prepare('INSERT INTO teachers(employee_number,full_name,email,employment_status) VALUES(?,?,?,?)');$q->execute([$number?:null,$name,$email?:null,$status]);}
+   $_SESSION['flash_success']=$id?'Teacher updated successfully.':'Teacher registered successfully.'; redirect('teachers.php');
+  }
+  if($action==='delete'){$q=$pdo->prepare('DELETE FROM teachers WHERE id=?');$q->execute([(int)$_POST['id']]);$_SESSION['flash_success']='Teacher deleted.';redirect('teachers.php');}
+ }catch(PDOException $e){$error=$e->getCode()==='23000'?'Employee number or email is already in use.':'Database error. Confirm that the teachers table has employee_number, full_name, email and employment_status columns.';}catch(Throwable $e){$error=$e->getMessage();}
+}
+$editing=null;if($canManage&&isset($_GET['edit'])){$q=$pdo->prepare('SELECT * FROM teachers WHERE id=?');$q->execute([(int)$_GET['edit']]);$editing=$q->fetch(PDO::FETCH_ASSOC)?:null;}
+$search=trim($_GET['q']??'');$sql='SELECT * FROM teachers WHERE 1=1';$params=[];if($search!==''){$sql.=' AND (employee_number LIKE ? OR full_name LIKE ? OR email LIKE ?)';$params=array_fill(0,3,'%'.$search.'%');}$sql.=' ORDER BY full_name';$q=$pdo->prepare($sql);$q->execute($params);$teachers=$q->fetchAll(PDO::FETCH_ASSOC);$total=(int)$pdo->query('SELECT COUNT(*) FROM teachers')->fetchColumn();$active=(int)$pdo->query("SELECT COUNT(*) FROM teachers WHERE employment_status='active'")->fetchColumn();
 ?>
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Teachers | EduManage</title>
-<link rel="stylesheet" href="assets/css/style.css">
-</head>
-<body>
-<div class="layout">
-<?php require __DIR__ . '/../app/includes/sidebar.php'; ?>
-<main class="main-content">
-<?php require __DIR__ . '/../app/includes/header.php'; ?>
-<section class="content-card module-card">
-<div class="module-heading">
-<div class="module-symbol">T</div>
-<div><span class="eyebrow-dark">EDUMANAGE MODULE</span><h2>Teacher records</h2></div>
-</div>
-<p class="module-message">The teacher register is ready for the next CRUD milestone. Add staff profiles, contacts and subject allocation here.</p>
-<div class="module-status"><span class="status-dot"></span> Module navigation is working</div>
-<p class="module-next">This page is a functional navigation destination. Full create, read, update and delete (CRUD) operations will be implemented as the next development step.</p>
-<a class="back-link" href="index.php">← Return to dashboard</a>
-</section>
-<?php require __DIR__ . '/../app/includes/footer.php'; ?>
-</main></div>
-</body>
-</html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Teachers | EduManage</title><link rel="stylesheet" href="assets/css/style.css"><style>
+.mwrap{display:grid;gap:18px}.mpanel{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:20px;overflow:hidden}.mstats{display:flex;gap:14px;flex-wrap:wrap}.mstat{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:16px;min-width:160px}.mstat b{display:block;font-size:24px}.mform{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.mform label{display:block;font-size:13px;font-weight:600;margin-bottom:5px}.mform input,.mform select,.msearch input{width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:8px}.mform button,.mbtn{border:0;border-radius:8px;padding:10px 14px;background:#1d4ed8;color:#fff;text-decoration:none;cursor:pointer;display:inline-block}.mbtn.alt{background:#e2e8f0;color:#1e293b}.mbtn.del{background:#dc2626}.msearch{display:flex;gap:8px;margin-bottom:14px}.mtable{width:100%;border-collapse:collapse;min-width:650px}.mtable th,.mtable td{padding:11px;text-align:left;border-bottom:1px solid #e5e7eb;font-size:13px}.mtable th{background:#f8fafc}.mnotice{padding:12px;border-radius:8px;background:#ecfdf5;color:#166534}.mnotice.err{background:#fef2f2;color:#991b1b}.moverflow{overflow:auto}
+</style></head><body><div class="layout"><?php require __DIR__.'/../app/includes/sidebar.php'; ?><main class="main-content"><?php require __DIR__.'/../app/includes/header.php'; ?><div class="mwrap"><section class="content-card module-card"><div class="module-heading"><div class="module-symbol">T</div><div><span class="eyebrow-dark">EDUMANAGE MODULE</span><h2>Teacher register</h2><p>Register and maintain teaching staff records.</p></div></div></section>
+<?php if($message):?><div class="mnotice"><?=escape($message)?></div><?php endif;?><?php if($error):?><div class="mnotice err"><?=escape($error)?></div><?php endif;?>
+<div class="mstats"><div class="mstat">Total teachers<b><?=number_format($total)?></b></div><div class="mstat">Active teachers<b><?=number_format($active)?></b></div></div>
+<?php if($canManage):?><section class="mpanel"><h3><?=$editing?'Edit teacher':'Register teacher'?></h3><form method="post" class="mform"><input type="hidden" name="csrf_token" value="<?=escape(csrf_token())?>"><input type="hidden" name="action" value="save"><input type="hidden" name="id" value="<?=escape($editing['id']??'')?>"><div><label>Employee number</label><input name="employee_number" maxlength="50" value="<?=escape($editing['employee_number']??'')?>"></div><div><label>Full name *</label><input name="full_name" required maxlength="150" value="<?=escape($editing['full_name']??'')?>"></div><div><label>Email</label><input type="email" name="email" value="<?=escape($editing['email']??'')?>"></div><div><label>Employment status</label><select name="employment_status"><option value="active" <?=($editing['employment_status']??'active')==='active'?'selected':''?>>Active</option><option value="inactive" <?=($editing['employment_status']??'')==='inactive'?'selected':''?>>Inactive</option></select></div><div style="align-self:end"><button type="submit"><?=$editing?'Update teacher':'Register teacher'?></button> <?php if($editing):?><a class="mbtn alt" href="teachers.php">Cancel</a><?php endif;?></div></form></section><?php endif;?>
+<section class="mpanel"><h3>Teacher records</h3><form class="msearch"><input name="q" value="<?=escape($search)?>" placeholder="Search employee number, name or email"><button class="mbtn">Search</button><a class="mbtn alt" href="teachers.php">Clear</a></form><div class="moverflow"><table class="mtable"><thead><tr><th>#</th><th>Employee No.</th><th>Full name</th><th>Email</th><th>Status</th><?php if($canManage):?><th>Actions</th><?php endif;?></tr></thead><tbody><?php if(!$teachers):?><tr><td colspan="6">No teacher records found.</td></tr><?php else:foreach($teachers as $i=>$t):?><tr><td><?=$i+1?></td><td><?=escape($t['employee_number']??'—')?></td><td><?=escape($t['full_name'])?></td><td><?=escape($t['email']??'—')?></td><td><?=escape($t['employment_status'])?></td><?php if($canManage):?><td><a class="mbtn alt" href="?edit=<?=(int)$t['id']?>">Edit</a> <form method="post" style="display:inline" onsubmit="return confirm('Delete this teacher?')"><input type="hidden" name="csrf_token" value="<?=escape(csrf_token())?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?=(int)$t['id']?>"><button class="mbtn del">Delete</button></form></td><?php endif;?></tr><?php endforeach;endif;?></tbody></table></div></section></div><?php require __DIR__.'/../app/includes/footer.php';?></main></div></body></html>
