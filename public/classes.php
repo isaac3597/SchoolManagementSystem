@@ -1,33 +1,5 @@
 <?php
-require_once __DIR__ . '/../app/helpers/auth.php';
-require_permission('classes.manage');
-$pageTitle = 'Classes';
-$user = current_user();
-?>
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Classes | EduManage</title>
-<link rel="stylesheet" href="assets/css/style.css">
-</head>
-<body>
-<div class="layout">
-<?php require __DIR__ . '/../app/includes/sidebar.php'; ?>
-<main class="main-content">
-<?php require __DIR__ . '/../app/includes/header.php'; ?>
-<section class="content-card module-card">
-<div class="module-heading">
-<div class="module-symbol">C</div>
-<div><span class="eyebrow-dark">EDUMANAGE MODULE</span><h2>Class register</h2></div>
-</div>
-<p class="module-message">Class records are currently seeded in the database. Class creation and editing will be added in the next CRUD milestone.</p>
-<div class="module-status"><span class="status-dot"></span> Module navigation is working</div>
-<p class="module-next">This page is a functional navigation destination. Full create, read, update and delete (CRUD) operations will be implemented as the next development step.</p>
-<a class="back-link" href="index.php">← Return to dashboard</a>
-</section>
-<?php require __DIR__ . '/../app/includes/footer.php'; ?>
-</main></div>
-</body>
-</html>
+require_once __DIR__.'/../app/helpers/auth.php'; require_permission('classes.manage'); global $pdo; $error=''; $edit=null;
+if($_SERVER['REQUEST_METHOD']==='POST'){verify_csrf_token();try{$a=$_POST['action']??'';if($a==='save'){$id=(int)($_POST['id']??0);$name=trim($_POST['class_name']??'');$stream=trim($_POST['stream']??'');if($name==='')throw new RuntimeException('Class name is required.');if($id){$s=$pdo->prepare('UPDATE classes SET class_name=?,stream=? WHERE id=?');$s->execute([$name,$stream?:null,$id]);}else{$s=$pdo->prepare('INSERT INTO classes(class_name,stream) VALUES(?,?)');$s->execute([$name,$stream?:null]);}redirect('classes.php?saved=1');}if($a==='delete'){$s=$pdo->prepare('DELETE FROM classes WHERE id=?');$s->execute([(int)$_POST['id']]);redirect('classes.php?deleted=1');}}catch(Throwable $e){$error=$e instanceof PDOException?'Unable to save this class. Check whether the class name and stream already exist.':$e->getMessage();}}
+if(isset($_GET['edit'])){$s=$pdo->prepare('SELECT * FROM classes WHERE id=?');$s->execute([(int)$_GET['edit']]);$edit=$s->fetch()?:null;}$classes=$pdo->query('SELECT c.*,COUNT(s.id) student_count FROM classes c LEFT JOIN students s ON s.class_id=c.id GROUP BY c.id ORDER BY c.class_name,c.stream')->fetchAll();$pageTitle='Classes';$user=current_user();?>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Classes | EduManage</title><link rel="stylesheet" href="assets/css/style.css"><style>.panel{background:#fff;border:1px solid #e5eaf2;border-radius:12px;padding:18px;margin-bottom:18px}.form-row{display:flex;gap:12px;flex-wrap:wrap}.form-row label{flex:1;min-width:180px;font-size:13px;font-weight:600}.form-row input{display:block;width:100%;box-sizing:border-box;padding:10px;border:1px solid #d8dfeb;border-radius:8px;margin-top:5px}.btn{border:0;background:#2457d6;color:white;padding:10px 15px;border-radius:8px;cursor:pointer;text-decoration:none}.muted{background:#eef2f8;color:#34445e;padding:8px 10px;border-radius:7px;text-decoration:none}.danger{background:#fff0f0;color:#b42318;border:0;padding:8px;border-radius:7px}.table{width:100%;border-collapse:collapse}.table th,.table td{padding:12px;border-bottom:1px solid #edf0f5;text-align:left}.notice{padding:10px;background:#fff4e5;border-radius:8px;margin:10px 0}.inline{display:inline}</style></head><body><div class="layout"><?php require __DIR__.'/../app/includes/sidebar.php';?><main class="main-content"><?php require __DIR__.'/../app/includes/header.php';?><section class="content-card"><h2>Class management</h2><p>Create classes and streams, and view the number of students allocated to each class.</p><?php if($error):?><div class="notice"><?=escape($error)?></div><?php endif;?><?php if(isset($_GET['saved'])||isset($_GET['deleted'])):?><div class="notice">Class record updated successfully.</div><?php endif;?><div class="panel"><h3><?=$edit?'Edit class':'Add a class'?></h3><form method="post"><input type="hidden" name="csrf_token" value="<?=escape(csrf_token())?>"><input type="hidden" name="action" value="save"><input type="hidden" name="id" value="<?=(int)($edit['id']??0)?>"><div class="form-row"><label>Class name<input name="class_name" required placeholder="e.g. Form 1" value="<?=escape($edit['class_name']??'')?>"></label><label>Stream<input name="stream" placeholder="e.g. A" value="<?=escape($edit['stream']??'')?>"></label><div style="align-self:end"><button class="btn"><?=$edit?'Update class':'Add class'?></button> <?php if($edit):?><a class="muted" href="classes.php">Cancel</a><?php endif;?></div></div></form></div><div class="panel"><h3>Classes register</h3><table class="table"><thead><tr><th>Class</th><th>Stream</th><th>Students</th><th>Actions</th></tr></thead><tbody><?php foreach($classes as $c):?><tr><td><?=escape($c['class_name'])?></td><td><?=escape($c['stream']??'—')?></td><td><?=(int)$c['student_count']?></td><td><a class="muted" href="?edit=<?=(int)$c['id']?>">Edit</a> <form class="inline" method="post" onsubmit="return confirm('Delete this class? Students will remain but become unassigned.')"><input type="hidden" name="csrf_token" value="<?=escape(csrf_token())?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?=(int)$c['id']?>"><button class="danger">Delete</button></form></td></tr><?php endforeach;?><?php if(!$classes):?><tr><td colspan="4">No classes have been added.</td></tr><?php endif;?></tbody></table></div></section><?php require __DIR__.'/../app/includes/footer.php';?></main></div></body></html>

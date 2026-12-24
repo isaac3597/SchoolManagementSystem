@@ -1,33 +1,5 @@
 <?php
-require_once __DIR__ . '/../app/helpers/auth.php';
-require_permission('roles.manage');
-$pageTitle = 'Roles & Permissions';
-$user = current_user();
-?>
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Roles & Permissions | EduManage</title>
-<link rel="stylesheet" href="assets/css/style.css">
-</head>
-<body>
-<div class="layout">
-<?php require __DIR__ . '/../app/includes/sidebar.php'; ?>
-<main class="main-content">
-<?php require __DIR__ . '/../app/includes/header.php'; ?>
-<section class="content-card module-card">
-<div class="module-heading">
-<div class="module-symbol">R</div>
-<div><span class="eyebrow-dark">EDUMANAGE MODULE</span><h2>Access control</h2></div>
-</div>
-<p class="module-message">Manage roles and assign permissions to control access to EduManage modules in this section.</p>
-<div class="module-status"><span class="status-dot"></span> Module navigation is working</div>
-<p class="module-next">This page is a functional navigation destination. Full create, read, update and delete (CRUD) operations will be implemented as the next development step.</p>
-<a class="back-link" href="index.php">← Return to dashboard</a>
-</section>
-<?php require __DIR__ . '/../app/includes/footer.php'; ?>
-</main></div>
-</body>
-</html>
+require_once __DIR__.'/../app/helpers/auth.php';require_permission('roles.manage');global $pdo;$error='';$selectedRole=(int)($_GET['role_id']??0);
+if($_SERVER['REQUEST_METHOD']==='POST'){verify_csrf_token();try{$a=$_POST['action']??'';if($a==='create'){$name=trim($_POST['role_name']??'');$desc=trim($_POST['description']??'');if($name==='')throw new RuntimeException('Role name is required.');$s=$pdo->prepare('INSERT INTO roles(role_name,description) VALUES(?,?)');$s->execute([$name,$desc?:null]);redirect('roles.php?role_id='.$pdo->lastInsertId().'&created=1');}if($a==='permissions'){$rid=(int)$_POST['role_id'];$ids=array_map('intval',$_POST['permissions']??[]);$pdo->beginTransaction();$pdo->prepare('DELETE FROM role_permissions WHERE role_id=?')->execute([$rid]);$ins=$pdo->prepare('INSERT INTO role_permissions(role_id,permission_id) VALUES(?,?)');foreach(array_unique($ids) as $pid)$ins->execute([$rid,$pid]);$pdo->commit();redirect('roles.php?role_id='.$rid.'&saved=1');}if($a==='delete'){$rid=(int)$_POST['role_id'];$s=$pdo->prepare('SELECT role_name FROM roles WHERE id=?');$s->execute([$rid]);$rn=$s->fetchColumn();if($rn==='Administrator')throw new RuntimeException('The Administrator role cannot be deleted.');$pdo->prepare('DELETE FROM roles WHERE id=?')->execute([$rid]);redirect('roles.php?deleted=1');}}catch(Throwable $e){if($pdo->inTransaction())$pdo->rollBack();$error=$e instanceof PDOException?'Could not complete the role operation. Role names must be unique.':$e->getMessage();}}
+$roles=$pdo->query('SELECT * FROM roles ORDER BY role_name')->fetchAll();if(!$selectedRole&&$roles)$selectedRole=(int)$roles[0]['id'];$permissions=$pdo->query('SELECT * FROM permissions ORDER BY permission_name')->fetchAll();$assigned=[];if($selectedRole){$s=$pdo->prepare('SELECT permission_id FROM role_permissions WHERE role_id=?');$s->execute([$selectedRole]);$assigned=array_map('intval',$s->fetchAll(PDO::FETCH_COLUMN));}$pageTitle='Roles & Permissions';$user=current_user();?>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Roles & Permissions | EduManage</title><link rel="stylesheet" href="assets/css/style.css"><style>.cols{display:grid;grid-template-columns:minmax(230px,300px) 1fr;gap:18px}.panel{background:white;border:1px solid #e5eaf2;border-radius:12px;padding:18px;margin:15px 0}.role-link{display:block;padding:11px;border-radius:8px;color:#34445e;text-decoration:none;margin:4px 0}.role-link.active{background:#eaf0ff;color:#204bb8;font-weight:700}.field{display:block;margin:10px 0;font-size:13px;font-weight:600}.field input{display:block;width:100%;box-sizing:border-box;padding:10px;border:1px solid #d8dfeb;border-radius:8px;margin-top:5px}.btn{background:#2457d6;color:white;border:0;padding:10px 14px;border-radius:8px;cursor:pointer}.muted{background:#eef2f8;color:#34445e;padding:8px;border-radius:7px;text-decoration:none}.danger{background:#fff0f0;color:#b42318;border:0;padding:8px;border-radius:7px}.permission{display:flex;gap:10px;padding:11px;border-bottom:1px solid #edf0f5;align-items:center}.permission small{display:block;color:#68778d}.notice{padding:10px;background:#fff4e5;border-radius:8px;margin:10px 0}@media(max-width:750px){.cols{grid-template-columns:1fr}}</style></head><body><div class="layout"><?php require __DIR__.'/../app/includes/sidebar.php';?><main class="main-content"><?php require __DIR__.'/../app/includes/header.php';?><section class="content-card"><h2>Roles and permissions</h2><p>Control which areas of EduManage each role can access. Changes take effect on the user's next request.</p><?php if($error):?><div class="notice"><?=escape($error)?></div><?php endif;?><?php if(isset($_GET['saved'])||isset($_GET['created'])||isset($_GET['deleted'])):?><div class="notice">Role settings updated successfully.</div><?php endif;?><div class="cols"><div><div class="panel"><h3>Available roles</h3><?php foreach($roles as $r):?><a class="role-link <?=$selectedRole===(int)$r['id']?'active':''?>" href="?role_id=<?=$r['id']?>"><?=escape($r['role_name'])?></a><?php endforeach;?></div><div class="panel"><h3>Create role</h3><form method="post"><input type="hidden" name="csrf_token" value="<?=escape(csrf_token())?>"><input type="hidden" name="action" value="create"><label class="field">Role name<input name="role_name" required maxlength="50"></label><label class="field">Description<input name="description" maxlength="255"></label><button class="btn">Add role</button></form></div></div><div><div class="panel"><h3>Assign permissions</h3><?php if($selectedRole):?><form method="post"><input type="hidden" name="csrf_token" value="<?=escape(csrf_token())?>"><input type="hidden" name="action" value="permissions"><input type="hidden" name="role_id" value="<?=$selectedRole?>"><?php foreach($permissions as $p):?><label class="permission"><input type="checkbox" name="permissions[]" value="<?=$p['id']?>" <?=in_array((int)$p['id'],$assigned,true)?'checked':''?>><span><strong><?=escape($p['permission_name'])?></strong><small><?=escape($p['description']??'')?></small></span></label><?php endforeach;?><p><button class="btn">Save permissions</button></p></form><form method="post" onsubmit="return confirm('Delete this role? User assignments will be removed.')"><input type="hidden" name="csrf_token" value="<?=escape(csrf_token())?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="role_id" value="<?=$selectedRole?>"><button class="danger">Delete selected role</button></form><?php else:?><p>No roles found.</p><?php endif;?></div></div></div></section><?php require __DIR__.'/../app/includes/footer.php';?></main></div></body></html>
