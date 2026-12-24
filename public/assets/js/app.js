@@ -12,3 +12,22 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     overlay?.addEventListener('click', closeMenu);
 });
+
+
+// Persist the user's preferred interface theme on this device.
+(() => {
+  const key = 'edumanage-theme';
+  const apply = theme => document.documentElement.setAttribute('data-theme', theme);
+  let saved = 'light';
+  try { saved = localStorage.getItem(key) || 'light'; } catch (e) {}
+  apply(saved);
+  document.addEventListener('DOMContentLoaded', () => {
+    const button = document.getElementById('themeToggle');
+    if (!button) return;
+    button.addEventListener('click', () => {
+      const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      apply(next);
+      try { localStorage.setItem(key, next); } catch (e) {}
+    });
+  });
+})();

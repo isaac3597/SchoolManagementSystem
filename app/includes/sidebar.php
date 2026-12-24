@@ -33,6 +33,10 @@ if (function_exists('has_permission') && has_permission('parent.portal.view')) {
     $navigation[] = ['Parent Portal', 'parent_portal.php', 'parent.portal.view', '♧'];
 }
 
+if (function_exists('has_permission') && has_permission('users.manage')) {
+    $navigation[] = ['Parent Notifications', 'parent_notifications.php', 'users.manage', '✉'];
+}
+
 $currentPage = basename($_SERVER['PHP_SELF']);
 ?>
 <aside class="sidebar" id="sidebar">
