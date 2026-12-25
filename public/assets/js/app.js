@@ -7,10 +7,29 @@ document.addEventListener('DOMContentLoaded', () => {
         overlay?.classList.remove('show');
     };
     toggle?.addEventListener('click', () => {
-        sidebar?.classList.toggle('open');
-        overlay?.classList.toggle('show');
+        const isOpen = sidebar?.classList.toggle('open') || false;
+        overlay?.classList.toggle('show', isOpen);
+        toggle?.setAttribute('aria-expanded', String(isOpen));
     });
-    overlay?.addEventListener('click', closeMenu);
+    const closeWithState = () => {
+        closeMenu();
+        toggle?.setAttribute('aria-expanded', 'false');
+    };
+    overlay?.addEventListener('click', closeWithState);
+    sidebar?.querySelectorAll('nav a').forEach(link => link.addEventListener('click', closeWithState));
+
+    // Keep long pages easy to navigate without changing their content.
+    const backToTop = document.createElement('button');
+    backToTop.type = 'button';
+    backToTop.className = 'back-to-top';
+    backToTop.setAttribute('aria-label', 'Back to top');
+    backToTop.title = 'Back to top';
+    backToTop.textContent = '↑';
+    document.body.appendChild(backToTop);
+    const updateBackToTop = () => backToTop.classList.toggle('visible', window.scrollY > 420);
+    window.addEventListener('scroll', updateBackToTop, { passive: true });
+    updateBackToTop();
+    backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
 });
 
 

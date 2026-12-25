@@ -54,9 +54,6 @@ $currentPage = basename($_SERVER['PHP_SELF']);
             <?php endif; ?>
         <?php endforeach; ?>
     </nav>
-    <div class="sidebar-bottom">
-        <a class="logout-link" href="logout.php">↪ &nbsp; Sign out</a>
-    </div>
 </aside>
 <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
